@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SiteHeader } from "@/components/site-header";
 
 const roles = [
   {
@@ -32,19 +33,7 @@ const steps = [
 export default function Home() {
   return (
     <main className="flex-1">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-        <span className="text-xl font-bold">
-          UGC <span className="text-brand">Creatorz</span>
-        </span>
-        <nav className="flex items-center gap-3 text-sm">
-          <Link href="/login" className="px-3 py-2 text-muted hover:text-ink">
-            دخول
-          </Link>
-          <Link href="/signup" className="rounded-lg bg-brand px-4 py-2 font-medium text-brand-ink">
-            حساب جديد
-          </Link>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <section className="mx-auto max-w-5xl px-6 pb-16 pt-10 text-center sm:pt-20">
         <span className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-ink">

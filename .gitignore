@@ -34,6 +34,10 @@ yarn-error.log*
 .env*
 !.env.example
 
+# test accounts (contain passwords)
+supabase/seed/seed_test_data.sql
+supabase/seed/TEST_ACCOUNTS.md
+
 # vercel
 .vercel
 

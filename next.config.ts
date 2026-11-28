@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents is off: almost every page depends on the signed-in user,
+  // so classic per-request rendering is simpler than wrapping each page in Suspense.
   turbopack: {
     rules: {
       "*.css": {

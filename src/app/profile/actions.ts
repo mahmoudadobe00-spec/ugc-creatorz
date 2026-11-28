@@ -1,0 +1,124 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { GOVERNORATES, TRANSPORT } from "@/lib/constants";
+import type { FormState } from "@/app/auth/actions";
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
+const num = (f: FormData, k: string) => {
+  const v = text(f, k);
+  return v === null ? null : Number(v);
+};
+const list = (f: FormData, k: string) => f.getAll(k).map(String).filter(Boolean);
+const lines = (f: FormData, k: string) =>
+  String(f.get(k) ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (!profile) return { error: "البروفايل مش موجود. جرّب تخرج وتدخل تاني." };
+  const role = profile.role as string;
+  const isProvider = role === "creator" || role === "photographer";
+
+  const fullName = text(form, "full_name");
+  const governorate = text(form, "governorate");
+  if (!fullName) return { error: "اكتب اسمك." };
+  if (!governorate || !(GOVERNORATES as readonly string[]).includes(governorate)) return { error: "اختار المحافظة." };
+
+  const links = lines(form, isProvider ? "portfolio" : "social_links");
+  if (links.some((l) => !/^https?:\/\//i.test(l))) return { error: "كل لينك لازم يبدأ بـ https://" };
+
+  const transport = text(form, "transport");
+  const update: Record<string, unknown> = {
+    full_name: fullName,
+    bio: text(form, "bio"),
+    governorate,
+    area: text(form, "area"),
+  };
+
+  if (isProvider) {
+    Object.assign(update, {
+      accepts_travel: form.get("accepts_travel") === "on",
+      travel_governorates: list(form, "travel_governorates"),
+      travel_fee: num(form, "travel_fee"),
+      transport: transport && transport in TRANSPORT ? transport : null,
+      free_revisions: num(form, "free_revisions") ?? 1,
+    });
+  }
+  if (role === "client") {
+    Object.assign(update, {
+      brand_name: text(form, "brand_name"),
+      industry: text(form, "industry"),
+      social_links: links,
+    });
+  }
+
+  const { error: profileError } = await supabase.from("profiles").update(update).eq("id", user.id);
+  if (profileError) return { error: "حصلت مشكلة في الحفظ. جرّب تاني." };
+
+  const { error: privateError } = await supabase.from("profile_private").upsert({
+    id: user.id,
+    phone: text(form, "phone"),
+    payout_method: text(form, "payout_method"),
+    payout_number: text(form, "payout_number"),
+    payout_name: text(form, "payout_name"),
+  });
+  if (privateError) return { error: "حصلت مشكلة في حفظ بيانات التواصل." };
+
+  if (role === "creator") {
+    const birthYear = num(form, "birth_year");
+    const maxYear = new Date().getFullYear() - 18;
+    if (!birthYear || birthYear < 1940 || birthYear > maxYear) {
+      return { error: `سنة الميلاد لازم تكون ${maxYear} أو قبلها. الأطفال بيتسجلوا من حساب ولي الأمر.` };
+    }
+    const intro = text(form, "intro_video_url");
+    if (intro && !/^https?:\/\//i.test(intro)) return { error: "لينك الفيديو التعريفي لازم يبدأ بـ https://" };
+    const { error } = await supabase.from("creator_details").upsert({
+      profile_id: user.id,
+      birth_year: birthYear,
+      gender: text(form, "gender"),
+      dialects: list(form, "dialects"),
+      niches: list(form, "niches"),
+      content_types: list(form, "content_types"),
+      look_tags: list(form, "look_tags"),
+      self_shoots: form.get("self_shoots") === "on",
+      device: text(form, "device"),
+      intro_video_url: intro,
+    });
+    if (error) return { error: "حصلت مشكلة في حفظ تفاصيل صانع المحتوى." };
+  }
+
+  if (role === "photographer") {
+    const { error } = await supabase.from("photographer_details").upsert({
+      profile_id: user.id,
+      years_experience: num(form, "years_experience"),
+      equipment: text(form, "equipment"),
+      services: list(form, "services"),
+      has_studio: form.get("has_studio") === "on",
+    });
+    if (error) return { error: "حصلت مشكلة في حفظ تفاصيل المصور." };
+  }
+
+  if (isProvider) {
+    await supabase.from("portfolio_items").delete().eq("owner_id", user.id).is("child_id", null);
+    if (links.length) {
+      const { error } = await supabase
+        .from("portfolio_items")
+        .insert(links.map((url) => ({ owner_id: user.id, url })));
+      if (error) return { error: "حصلت مشكلة في حفظ الأعمال." };
+    }
+  }
+
+  revalidatePath(`/u/${user.id}`);
+  redirect(`/u/${user.id}`);
+}

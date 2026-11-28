@@ -1,0 +1,224 @@
+"use client";
+
+import { useActionState } from "react";
+import { saveProfile } from "@/app/profile/actions";
+import {
+  CONTENT_TYPES, DIALECTS, GOVERNORATES, LOOK_TAGS, NICHES, PHOTO_SERVICES, TRANSPORT,
+} from "@/lib/constants";
+import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
+
+export type ProfileInitial = {
+  role: string;
+  full_name: string;
+  bio: string | null;
+  governorate: string | null;
+  area: string | null;
+  accepts_travel: boolean;
+  travel_governorates: string[];
+  travel_fee: number | null;
+  transport: string | null;
+  free_revisions: number;
+  brand_name: string | null;
+  industry: string | null;
+  social_links: string[];
+  phone: string | null;
+  payout_method: string | null;
+  payout_number: string | null;
+  payout_name: string | null;
+  portfolio: string[];
+  creator: {
+    birth_year: number | null;
+    gender: string | null;
+    dialects: string[];
+    niches: string[];
+    content_types: string[];
+    look_tags: string[];
+    self_shoots: boolean;
+    device: string | null;
+    intro_video_url: string | null;
+  } | null;
+  photographer: {
+    years_experience: number | null;
+    equipment: string | null;
+    services: string[];
+    has_studio: boolean;
+  } | null;
+};
+
+function CheckGroup({ name, options, selected }: { name: string; options: readonly string[]; selected: string[] }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map((o) => (
+        <label
+          key={o}
+          className="cursor-pointer rounded-full border border-line bg-card px-3 py-1.5 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-brand-ink"
+        >
+          <input type="checkbox" name={name} value={o} defaultChecked={selected.includes(o)} className="sr-only" />
+          {o}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function Toggle({ name, label, checked }: { name: string; label: string; checked: boolean }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3">
+      <input type="checkbox" name={name} defaultChecked={checked} className="h-5 w-5 accent-brand" />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+export function ProfileForm({ initial }: { initial: ProfileInitial }) {
+  const [state, action, pending] = useActionState(saveProfile, undefined);
+  const isCreator = initial.role === "creator";
+  const isPhotographer = initial.role === "photographer";
+  const isProvider = isCreator || isPhotographer;
+  const c = initial.creator;
+  const p = initial.photographer;
+
+  return (
+    <form action={action} className="space-y-6">
+      <Card className="space-y-5">
+        <h2 className="text-lg font-bold">البيانات الأساسية</h2>
+        <Field label="الاسم">
+          <input name="full_name" defaultValue={initial.full_name} required className={inputClass} />
+        </Field>
+        <Field label="نبذة عنك" hint="سطرين عن نفسك وشغلك.">
+          <textarea name="bio" defaultValue={initial.bio ?? ""} rows={3} className={inputClass} />
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="المحافظة">
+            <select name="governorate" defaultValue={initial.governorate ?? ""} required className={inputClass}>
+              <option value="" disabled>اختار</option>
+              {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
+            </select>
+          </Field>
+          <Field label="المنطقة">
+            <input name="area" defaultValue={initial.area ?? ""} className={inputClass} placeholder="مثلًا: مدينة نصر" />
+          </Field>
+        </div>
+      </Card>
+
+      {initial.role === "client" && (
+        <Card className="space-y-5">
+          <h2 className="text-lg font-bold">البراند</h2>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="اسم البراند">
+              <input name="brand_name" defaultValue={initial.brand_name ?? ""} className={inputClass} />
+            </Field>
+            <Field label="المجال">
+              <input name="industry" defaultValue={initial.industry ?? ""} className={inputClass} placeholder="مثلًا: مستحضرات تجميل" />
+            </Field>
+          </div>
+          <Field label="لينكات السوشيال" hint="لينك في كل سطر، يبدأ بـ https://">
+            <textarea name="social_links" defaultValue={initial.social_links.join("\n")} rows={3} dir="ltr" className={inputClass} />
+          </Field>
+        </Card>
+      )}
+
+      {isCreator && (
+        <Card className="space-y-5">
+          <h2 className="text-lg font-bold">تفاصيل صانع المحتوى</h2>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="سنة الميلاد">
+              <input name="birth_year" type="number" defaultValue={c?.birth_year ?? ""} required className={inputClass} />
+            </Field>
+            <Field label="النوع">
+              <select name="gender" defaultValue={c?.gender ?? ""} required className={inputClass}>
+                <option value="" disabled>اختار</option>
+                <option value="female">أنثى</option>
+                <option value="male">ذكر</option>
+              </select>
+            </Field>
+          </div>
+          <Field label="اللهجات واللغات"><CheckGroup name="dialects" options={DIALECTS} selected={c?.dialects ?? []} /></Field>
+          <Field label="المجالات"><CheckGroup name="niches" options={NICHES} selected={c?.niches ?? []} /></Field>
+          <Field label="نوع المحتوى"><CheckGroup name="content_types" options={CONTENT_TYPES} selected={c?.content_types ?? []} /></Field>
+          <Field label="الشكل والستايل" hint="اختار اللي يوصفك، عشان العملاء يلاقوك بسهولة.">
+            <CheckGroup name="look_tags" options={LOOK_TAGS} selected={c?.look_tags ?? []} />
+          </Field>
+          <Toggle name="self_shoots" label="بصوّر نفسي" checked={c?.self_shoots ?? true} />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="بتصوّر بأنهي جهاز؟">
+              <input name="device" defaultValue={c?.device ?? ""} className={inputClass} placeholder="مثلًا: iPhone 15 Pro" />
+            </Field>
+            <Field label="لينك فيديو تعريفي (15 ثانية)">
+              <input name="intro_video_url" type="url" defaultValue={c?.intro_video_url ?? ""} dir="ltr" className={inputClass} />
+            </Field>
+          </div>
+        </Card>
+      )}
+
+      {isPhotographer && (
+        <Card className="space-y-5">
+          <h2 className="text-lg font-bold">تفاصيل المصور</h2>
+          <Field label="سنين الخبرة">
+            <input name="years_experience" type="number" min={0} defaultValue={p?.years_experience ?? ""} className={inputClass} />
+          </Field>
+          <Field label="المعدات" hint="الكاميرات والعدسات والإضاءة والصوت.">
+            <textarea name="equipment" defaultValue={p?.equipment ?? ""} rows={3} className={inputClass} />
+          </Field>
+          <Field label="الخدمات"><CheckGroup name="services" options={PHOTO_SERVICES} selected={p?.services ?? []} /></Field>
+          <Toggle name="has_studio" label="عندي استوديو" checked={p?.has_studio ?? false} />
+        </Card>
+      )}
+
+      {isProvider && (
+        <Card className="space-y-5">
+          <h2 className="text-lg font-bold">الأعمال والسفر</h2>
+          <Field label="لينكات أعمالك" hint="يوتيوب، تيك توك، إنستا، أو Drive. لينك في كل سطر.">
+            <textarea name="portfolio" defaultValue={initial.portfolio.join("\n")} rows={4} dir="ltr" className={inputClass} />
+          </Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="المواصلات">
+              <select name="transport" defaultValue={initial.transport ?? ""} className={inputClass}>
+                <option value="">مش محدد</option>
+                {Object.entries(TRANSPORT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </Field>
+            <Field label="عدد التعديلات المجانية">
+              <input name="free_revisions" type="number" min={0} defaultValue={initial.free_revisions} className={inputClass} />
+            </Field>
+          </div>
+          <Toggle name="accepts_travel" label="بقبل السفر لمحافظة تانية" checked={initial.accepts_travel} />
+          <Field label="المحافظات اللي بتقبل تسافر لها">
+            <CheckGroup name="travel_governorates" options={GOVERNORATES} selected={initial.travel_governorates} />
+          </Field>
+          <Field label="زيادة السفر (جنيه)">
+            <input name="travel_fee" type="number" min={0} defaultValue={initial.travel_fee ?? ""} className={inputClass} />
+          </Field>
+        </Card>
+      )}
+
+      <Card className="space-y-5">
+        <h2 className="text-lg font-bold">التواصل والتحويل</h2>
+        <p className="text-sm text-muted">
+          البيانات دي مش بتظهر لحد غير الطرف التاني بعد ما الاتفاق يتم.
+        </p>
+        <Field label="رقم التليفون">
+          <input name="phone" type="tel" defaultValue={initial.phone ?? ""} dir="ltr" className={inputClass} />
+        </Field>
+        {initial.role !== "client" && (
+          <div className="grid gap-5 sm:grid-cols-3">
+            <Field label="وسيلة التحويل">
+              <input name="payout_method" defaultValue={initial.payout_method ?? ""} className={inputClass} placeholder="فودافون كاش أو إنستاباي" />
+            </Field>
+            <Field label="رقم التحويل">
+              <input name="payout_number" defaultValue={initial.payout_number ?? ""} dir="ltr" className={inputClass} />
+            </Field>
+            <Field label="الاسم على الحساب" hint="لازم يطابق البطاقة.">
+              <input name="payout_name" defaultValue={initial.payout_name ?? ""} className={inputClass} />
+            </Field>
+          </div>
+        )}
+      </Card>
+
+      <ErrorNote message={state?.error} />
+      <button disabled={pending} className={`${buttonClass} w-full sm:w-auto`}>
+        {pending ? "جاري الحفظ..." : "احفظ البيانات"}
+      </button>
+    </form>
+  );
+}
