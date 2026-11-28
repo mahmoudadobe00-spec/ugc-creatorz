@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { ROLES } from "@/lib/constants";
 import { ProfileForm, type ProfileInitial } from "./profile-form";
+import { VerifyBox } from "../verify";
 
 export default async function EditProfilePage() {
   const supabase = await createClient();
@@ -55,6 +56,9 @@ export default async function EditProfilePage() {
             إضافة الأطفال وبروفايلاتهم هتكون في مرحلة جاية، بعد مراجعة الجانب القانوني.
           </p>
         )}
+        <div className="mb-6">
+          <VerifyBox userId={user.id} status={profile.verification} />
+        </div>
         <ProfileForm initial={initial} />
       </main>
     </>

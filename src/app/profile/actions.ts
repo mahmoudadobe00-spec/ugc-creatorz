@@ -18,6 +18,23 @@ const lines = (f: FormData, k: string) =>
     .map((l) => l.trim())
     .filter(Boolean);
 
+export async function requestVerification(_: FormState, form: FormData): Promise<FormState> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const path = String(form.get("id_path") ?? "");
+  if (!path.startsWith(`${user.id}/`)) return { error: "ارفع صورة البطاقة الأول." };
+
+  const { error: privErr } = await supabase.from("profile_private").upsert({ id: user.id, id_document_path: path });
+  if (privErr) return { error: "مقدرناش نحفظ الصورة. جرّب تاني." };
+  const { error } = await supabase.from("profiles").update({ verification: "pending" }).eq("id", user.id);
+  if (error) return { error: "مقدرناش نبعت الطلب. جرّب تاني." };
+  revalidatePath("/profile/edit");
+  return undefined;
+}
+
 export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await createClient();
   const {

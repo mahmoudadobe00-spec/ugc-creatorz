@@ -17,6 +17,7 @@ export function LoginForm({ notice }: { notice?: string }) {
         <input name="password" type="password" required dir="ltr" className={inputClass} autoComplete="current-password" />
       </Field>
 
+      <Link href="/forgot-password" className="block text-sm text-muted hover:text-ink">نسيت الباسورد؟</Link>
       <ErrorNote message={state?.error ?? notice} />
 
       <button disabled={pending} className={`${buttonClass} w-full`}>

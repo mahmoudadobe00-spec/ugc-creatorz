@@ -22,9 +22,8 @@ async function requireUser() {
   return { supabase, user };
 }
 
-export async function createJob(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, user } = await requireUser();
-
+// Reads and checks the job form. `keepImages` are photos already on the job (allowed as they are).
+function parseJob(form: FormData, userId: string, keepImages: string[] = []): { error: string } | { fields: Record<string, unknown> } {
   const title = text(form, "title");
   const product = text(form, "product");
   const deliverables = text(form, "deliverables");
@@ -44,16 +43,14 @@ export async function createJob(_: FormState, form: FormData): Promise<FormState
   }
   if (!deadline || deadline < new Date().toISOString().slice(0, 10)) return { error: "اختار معاد تسليم في المستقبل." };
 
-  const ownPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${user.id}/`;
+  const ownPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${userId}/`;
   const images = form.getAll("images").map(String).filter(Boolean).slice(0, 6);
-  if (images.some((u) => !u.startsWith(ownPrefix))) return { error: "الصور لازم تترفع من هنا." };
+  if (images.some((u) => !u.startsWith(ownPrefix) && !keepImages.includes(u))) return { error: "الصور لازم تترفع من هنا." };
   const referenceLinks = String(form.get("reference_links") ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
   if (referenceLinks.some((l) => !/^https?:\/\/\S+$/i.test(l))) return { error: "كل لينك ريفرنس لازم يبدأ بـ https://" };
 
-  const { data, error } = await supabase
-    .from("jobs")
-    .insert({
-      client_id: user.id,
+  return {
+    fields: {
       title,
       need,
       product,
@@ -81,7 +78,18 @@ export async function createJob(_: FormState, form: FormData): Promise<FormState
       images,
       description: text(form, "description"),
       reference_links: referenceLinks,
-    })
+    },
+  };
+}
+
+export async function createJob(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+  const parsed = parseJob(form, user.id);
+  if ("error" in parsed) return parsed;
+
+  const { data, error } = await supabase
+    .from("jobs")
+    .insert({ ...parsed.fields, client_id: user.id })
     .select("id")
     .single();
 
@@ -90,6 +98,49 @@ export async function createJob(_: FormState, form: FormData): Promise<FormState
     return { error: "حصلت مشكلة في نشر الطلب. اتأكد إن حسابك حساب عميل." };
   }
   redirect(`/jobs/${data.id}`);
+}
+
+export async function updateJob(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+  const jobId = text(form, "job_id");
+  const { data: job } = await supabase.from("jobs").select("id, client_id, images").eq("id", jobId).maybeSingle();
+  if (!job || job.client_id !== user.id) return { error: "الطلب ده مش بتاعك." };
+
+  const parsed = parseJob(form, user.id, job.images ?? []);
+  if ("error" in parsed) return parsed;
+  const { error } = await supabase.from("jobs").update(parsed.fields).eq("id", job.id).eq("client_id", user.id);
+  if (error) {
+    console.error("updateJob failed:", error.message);
+    return { error: "مقدرناش نحفظ التعديلات." };
+  }
+  revalidatePath(`/jobs/${job.id}`);
+  redirect(`/jobs/${job.id}`);
+}
+
+export async function deleteJob(form: FormData) {
+  const { supabase, user } = await requireUser();
+  const jobId = text(form, "job_id");
+  if (!jobId) return;
+  const { count } = await supabase.from("deals").select("id", { count: "exact", head: true }).eq("job_id", jobId);
+  if (count) return; // a job with a deal can only be closed (the database enforces this too)
+  const { error } = await supabase.from("jobs").delete().eq("id", jobId).eq("client_id", user.id);
+  if (error) {
+    console.error("deleteJob failed:", error.message);
+    return;
+  }
+  redirect("/dashboard");
+}
+
+export async function inviteToJob(form: FormData) {
+  const { supabase, user } = await requireUser();
+  const jobId = text(form, "job_id");
+  const invitee = text(form, "invitee_id");
+  if (!jobId || !invitee) return;
+  const { data: job } = await supabase.from("jobs").select("client_id").eq("id", jobId).maybeSingle();
+  if (job?.client_id !== user.id) return;
+  const { error } = await supabase.from("job_invites").insert({ job_id: jobId, invitee_id: invitee });
+  if (error && error.code !== "23505") console.error("invite failed:", error.message);
+  revalidatePath(`/u/${invitee}`);
 }
 
 export async function submitOffer(_: FormState, form: FormData): Promise<FormState> {

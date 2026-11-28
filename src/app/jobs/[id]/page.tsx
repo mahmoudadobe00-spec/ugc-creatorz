@@ -7,7 +7,7 @@ import { Card } from "@/components/ui";
 import {
   JOB_NEED, OFFER_STATUS, PRODUCT_DELIVERY, ROLES, SHOOT_LOCATION, TRANSPORT, USAGE, label,
 } from "@/lib/constants";
-import { decideOffer, setJobStatus, withdrawOffer } from "@/app/jobs/actions";
+import { decideOffer, deleteJob, setJobStatus, withdrawOffer } from "@/app/jobs/actions";
 import { OfferForm } from "./offer-form";
 
 function Info({ k, v }: { k: string; v: React.ReactNode }) {
@@ -137,13 +137,22 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             <Card className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-bold">العروض ({offers.length})</h2>
-                <form action={setJobStatus}>
-                  <input type="hidden" name="job_id" value={job.id} />
-                  <input type="hidden" name="status" value={job.status === "open" ? "closed" : "open"} />
-                  <button className="rounded-lg border border-line px-3 py-1.5 text-sm">
-                    {job.status === "open" ? "اقفل الطلب" : "افتح الطلب تاني"}
-                  </button>
-                </form>
+                <div className="flex flex-wrap gap-2">
+                  <Link href={`/jobs/${job.id}/edit`} className="rounded-full border border-line px-4 py-1.5 text-sm hover:border-brand">عدّل</Link>
+                  <form action={setJobStatus}>
+                    <input type="hidden" name="job_id" value={job.id} />
+                    <input type="hidden" name="status" value={job.status === "open" ? "closed" : "open"} />
+                    <button className="rounded-full border border-line px-4 py-1.5 text-sm hover:border-brand">
+                      {job.status === "open" ? "اقفل الطلب" : "افتح الطلب تاني"}
+                    </button>
+                  </form>
+                  {!(jobDeals ?? []).length && (
+                    <form action={deleteJob}>
+                      <input type="hidden" name="job_id" value={job.id} />
+                      <button className="rounded-full px-4 py-1.5 text-sm text-red-300 hover:bg-red-500/10">امسح</button>
+                    </form>
+                  )}
+                </div>
               </div>
               {offers.length === 0 && <p className="text-muted">لسه مفيش عروض.</p>}
               {offers.map((o) => (

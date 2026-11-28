@@ -7,8 +7,8 @@ import { shrinkImage } from "@/lib/shrink-image";
 
 // Several photos (product, references, mood) for a job. Uploads to media/<userId>/,
 // and sends each public URL as a hidden "images" field.
-export function ImagesUpload({ userId, max = 6 }: { userId: string; max?: number }) {
-  const [urls, setUrls] = useState<string[]>([]);
+export function ImagesUpload({ userId, max = 6, initial = [] }: { userId: string; max?: number; initial?: string[] }) {
+  const [urls, setUrls] = useState<string[]>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 

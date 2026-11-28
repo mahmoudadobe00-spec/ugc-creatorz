@@ -134,6 +134,10 @@ export default async function Home() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-sm text-muted">
           <span><span className="font-display text-lg text-ink">UGC <span className="text-brand">CREATORZ</span></span> · أول منصة تجمع صناع محتوى UGC في مصر</span>
+          <span className="flex gap-4">
+            <Link href="/terms" className="hover:text-ink">الشروط</Link>
+            <Link href="/privacy" className="hover:text-ink">الخصوصية</Link>
+          </span>
           <span>تطوير Mahmoud Ali · Filmmaker · Videography · Video Editor · 01015008841 · 01033846056</span>
         </div>
       </footer>

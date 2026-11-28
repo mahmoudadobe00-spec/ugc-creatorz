@@ -16,10 +16,20 @@ const body = Readex_Pro({
   weight: ["400", "500", "700"],
 });
 
+const description = "منصة بتوصّل البراندات بصناع محتوى UGC والمصورين في كل محافظات مصر. انشر طلبك واستقبل عروض. مجاني و0% عمولة.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: "UGC Creatorz | صناع المحتوى والمصورين في مصر",
-  description:
-    "منصة بتوصّل البراندات بصناع محتوى UGC والمصورين في كل محافظات مصر. انشر طلبك واستقبل عروض.",
+  description,
+  openGraph: {
+    title: "UGC Creatorz — محتوى حقيقي من ناس حقيقيين",
+    description,
+    locale: "ar_EG",
+    type: "website",
+    siteName: "UGC Creatorz",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

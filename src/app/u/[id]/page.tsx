@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { Avatar, Star, VerifiedBadge } from "@/components/person";
 import { ROLES, TRANSPORT, label } from "@/lib/constants";
 import { platformOf, thumbnailOf } from "@/lib/media";
+import { inviteToJob } from "@/app/jobs/actions";
 
 const isWebUrl = (url: string | null | undefined): url is string => !!url && /^https?:\/\//i.test(url);
 
@@ -71,6 +72,21 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
   const name = profile.brand_name || profile.full_name;
   const isFemale = creator?.gender === "female";
 
+  // A client viewing a creator can invite them to one of their open jobs.
+  const viewer = me.user;
+  const { data: viewerProfile } = viewer
+    ? await supabase.from("profiles").select("role").eq("id", viewer.id).maybeSingle()
+    : { data: null };
+  const viewerIsClient = viewerProfile?.role === "client" || viewerProfile?.role === "admin";
+  const [{ data: openJobs }, { data: invites }] = viewerIsClient && isProvider && viewer
+    ? await Promise.all([
+        supabase.from("jobs").select("id, title").eq("client_id", viewer.id).eq("status", "open").order("created_at", { ascending: false }),
+        supabase.from("job_invites").select("job_id").eq("invitee_id", id),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const myOpenJobs = openJobs ?? [];
+  const invitedJobIds = (invites ?? []).map((i) => i.job_id);
+
   return (
     <>
       <SiteHeader />
@@ -103,8 +119,20 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
           <div className="flex gap-2 pb-2">
             {isMe ? (
               <Link href="/profile/edit" className="rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">عدّل بروفايلك</Link>
-            ) : isProvider ? (
-              <Link href="/jobs/new" className="rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">{isFemale ? "ادعيها لطلب" : "ادعوه لطلب"}</Link>
+            ) : isProvider && viewerIsClient ? (
+              myOpenJobs.length ? (
+                <form action={inviteToJob} className="flex flex-wrap gap-2">
+                  <input type="hidden" name="invitee_id" value={id} />
+                  <select name="job_id" aria-label="اختار الطلب" className="rounded-full border border-line bg-surface px-4 py-3">
+                    {myOpenJobs.map((j) => (
+                      <option key={j.id} value={j.id}>{invitedJobIds.includes(j.id) ? `✓ ${j.title}` : j.title}</option>
+                    ))}
+                  </select>
+                  <button className="rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">{isFemale ? "ادعيها للطلب" : "ادعوه للطلب"}</button>
+                </form>
+              ) : (
+                <Link href="/jobs/new" className="rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">انشر طلب وادعي {isFemale ? "ها" : "ه"}</Link>
+              )
             ) : null}
           </div>
         </div>

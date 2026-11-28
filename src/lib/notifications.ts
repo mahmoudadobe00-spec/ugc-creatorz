@@ -1,0 +1,51 @@
+// Turns a stored notification into a line of text and a link.
+
+type Payload = { job_id?: string; deal_id?: string; title?: string; total?: number; amount?: number; status?: string; rating?: number };
+
+const DEAL_STATUS_TEXT: Record<string, string> = {
+  in_progress: "بدأ الشغل في الصفقة",
+  delivered: "الشغل اتسلم، راجعه",
+  revisions: "العميل طلب تعديلات",
+  completed: "الصفقة اكتملت، قيّم التجربة",
+  cancelled: "الصفقة اتلغت",
+  disputed: "اتفتح بلاغ على الصفقة",
+};
+
+export function describe(type: string, p: Payload): { text: string; href: string } {
+  const job = p.job_id ? `/jobs/${p.job_id}` : "/dashboard";
+  const deal = p.deal_id ? `/deals/${p.deal_id}` : "/dashboard";
+  switch (type) {
+    case "new_offer":
+      return { text: `جالك عرض جديد بـ ${p.total} جنيه على "${p.title}"`, href: job };
+    case "offer_updated":
+      return { text: `عرض اتعدّل على "${p.title}"`, href: job };
+    case "offer_accepted":
+      return { text: `عرضك على "${p.title}" اتقبل! افتح الصفقة`, href: job };
+    case "offer_rejected":
+      return { text: `عرضك على "${p.title}" اترفض`, href: job };
+    case "offer_countered":
+      return { text: `العميل طلب تعديل عرضك على "${p.title}"`, href: job };
+    case "deal_created":
+      return { text: "صفقة جديدة اتعملت معاك", href: deal };
+    case "deal_status":
+      return { text: DEAL_STATUS_TEXT[p.status ?? ""] ?? "الصفقة اتحدّثت", href: deal };
+    case "payment_logged":
+      return { text: `العميل سجّل دفعة ${p.amount} جنيه، أكّد استلامها`, href: deal };
+    case "payment_confirmed":
+      return { text: `الدفعة ${p.amount} جنيه اتأكد استلامها`, href: deal };
+    case "payment_not_received":
+      return { text: `الطرف التاني بيقول إن دفعة ${p.amount} جنيه موصلتش`, href: deal };
+    case "message":
+      return { text: "عندك رسايل جديدة", href: p.deal_id ? deal : job };
+    case "invite":
+      return { text: `اتدعيت تقدّم على طلب "${p.title}"`, href: job };
+    case "review":
+      return { text: `اتقيّمت ${p.rating} من 5`, href: "/dashboard" };
+    case "verification_verified":
+      return { text: "حسابك اتوثّق!", href: "/profile/edit" };
+    case "verification_rejected":
+      return { text: "طلب التوثيق اترفض، ارفع صورة أوضح", href: "/profile/edit" };
+    default:
+      return { text: "تحديث جديد", href: "/dashboard" };
+  }
+}

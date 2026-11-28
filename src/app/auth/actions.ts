@@ -16,6 +16,7 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
   if (!fullName) return { error: "اكتب اسمك." };
   if (!(role in ROLES)) return { error: "اختار نوع الحساب." };
   if (password.length < 8) return { error: "الباسورد لازم يكون 8 حروف أو أكتر." };
+  if (form.get("accept_terms") !== "on") return { error: "لازم توافق على الشروط والخصوصية." };
 
   const origin = (await headers()).get("origin");
   const supabase = await createClient();
@@ -50,6 +51,33 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
     return { error: "الإيميل أو الباسورد غلط." };
   }
   redirect("/profile/edit");
+}
+
+// Sends a reset link. Always answers the same way, so nobody can test which emails exist.
+export async function requestPasswordReset(
+  _: { error?: string; sent?: boolean } | undefined,
+  form: FormData,
+): Promise<{ error?: string; sent?: boolean } | undefined> {
+  const email = String(form.get("email") ?? "").trim();
+  if (!email) return { error: "اكتب إيميلك." };
+  const origin = (await headers()).get("origin");
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?next=/reset-password`,
+  });
+  if (error) console.error("reset request failed:", error.code, error.message);
+  return { sent: true };
+}
+
+export async function updatePassword(_: FormState, form: FormData): Promise<FormState> {
+  const password = String(form.get("password") ?? "");
+  const confirm = String(form.get("confirm") ?? "");
+  if (password.length < 8) return { error: "الباسورد لازم يكون 8 حروف أو أكتر." };
+  if (password !== confirm) return { error: "الباسوردين مش زي بعض." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: "اللينك انتهى أو مش شغال. اطلب لينك جديد." };
+  redirect("/dashboard");
 }
 
 export async function logout() {

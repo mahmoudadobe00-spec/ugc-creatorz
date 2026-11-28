@@ -1,7 +1,8 @@
 "use client";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useActionState, useState } from "react";
-import { createJob } from "@/app/jobs/actions";
+import { createJob, updateJob } from "@/app/jobs/actions";
 import {
   DIALECTS, GOVERNORATES, JOB_NEED, NICHES, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE,
 } from "@/lib/constants";
@@ -17,64 +18,67 @@ function Check({ name, label, defaultChecked = false }: { name: string; label: s
   );
 }
 
-export function JobForm({ userId }: { userId: string }) {
-  const [state, action, pending] = useActionState(createJob, undefined);
-  const [usage, setUsage] = useState("organic");
+// Used to post a new job, or to edit one when `job` is given.
+export function JobForm({ userId, job }: { userId: string; job?: any }) {
+  const [state, action, pending] = useActionState(job ? updateJob : createJob, undefined);
+  const [usage, setUsage] = useState<string>(job?.usage ?? "organic");
   const today = new Date().toISOString().slice(0, 10);
+  const j = job ?? {};
 
   return (
     <form action={action} className="space-y-6">
+      {job && <input type="hidden" name="job_id" value={job.id} />}
       <Card className="space-y-5">
-        <h2 className="text-lg font-bold">الطلب</h2>
+        <h2 className="text-2xl">الطلب</h2>
         <Field label="عنوان الطلب">
-          <input name="title" required className={inputClass} placeholder="مثلًا: 3 فيديوهات UGC لسيروم فيتامين سي" />
+          <input name="title" required defaultValue={j.title} className={inputClass} placeholder="مثلًا: 3 فيديوهات UGC لسيروم فيتامين سي" />
         </Field>
         <Field label="محتاج إيه؟">
-          <select name="need" required defaultValue="creator" className={inputClass}>
+          <select name="need" required defaultValue={j.need ?? "creator"} className={inputClass}>
             {Object.entries(JOB_NEED).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </Field>
         <Field label="المنتج">
-          <input name="product" required className={inputClass} placeholder="اسم المنتج ونوعه" />
+          <input name="product" required defaultValue={j.product} className={inputClass} placeholder="اسم المنتج ونوعه" />
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="استلام المنتج">
-            <select name="product_delivery" defaultValue="shipped" className={inputClass}>
+            <select name="product_delivery" defaultValue={j.product_delivery ?? "shipped"} className={inputClass}>
               {Object.entries(PRODUCT_DELIVERY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </Field>
           <div className="flex items-end pb-3">
-            <Check name="product_returned" label="المنتج هيرجع بعد التصوير" />
+            <Check name="product_returned" label="المنتج هيرجع بعد التصوير" defaultChecked={!!j.product_returned} />
           </div>
         </div>
         <Field label="المطلوب تسليمه" hint="عدد الفيديوهات أو الصور، والمدة، والمقاس.">
-          <textarea name="deliverables" required rows={2} className={inputClass} placeholder="مثلًا: 3 فيديوهات 30 ثانية 9:16" />
+          <textarea name="deliverables" required rows={2} defaultValue={j.deliverables} className={inputClass} placeholder="مثلًا: 3 فيديوهات 30 ثانية 9:16" />
         </Field>
-        <Check name="script_by_client" label="أنا هبعت السكريبت" defaultChecked />
+        <Check name="script_by_client" label="أنا هبعت السكريبت" defaultChecked={job ? !!j.script_by_client : true} />
       </Card>
 
       <Card className="space-y-5">
         <h2 className="text-2xl">الصور والتفاصيل</h2>
-        <ImagesUpload userId={userId} />
+        <ImagesUpload userId={userId} initial={j.images ?? []} />
         <Field label="وصف الطلب" hint="الفكرة، والإحساس اللي عايزه، والجمهور، وأي حاجة لازم تتقال أو تتشاف في الفيديو.">
-          <textarea name="description" rows={5} className={inputClass} placeholder="مثلًا: عايزين فيديو طبيعي كأنها بتكلم صاحبتها، تبيّن قوام السيروم وهي بتحطه..." />
+          <textarea name="description" rows={5} defaultValue={j.description ?? ""} className={inputClass} placeholder="مثلًا: عايزين فيديو طبيعي كأنها بتكلم صاحبتها، تبيّن قوام السيروم وهي بتحطه..." />
         </Field>
         <Field label="لينكات ريفرنس" hint="فيديوهات عاجباك وعايز حاجة شبهها. لينك في كل سطر.">
-          <textarea name="reference_links" rows={3} dir="ltr" className={inputClass} />
+          <textarea name="reference_links" rows={3} dir="ltr" defaultValue={(j.reference_links ?? []).join("\n")} className={inputClass} />
         </Field>
       </Card>
 
       <Card className="space-y-5">
-        <h2 className="text-lg font-bold">المواصفات</h2>
+        <h2 className="text-2xl">المواصفات</h2>
         <div className="grid gap-5 sm:grid-cols-3">
           <Field label="السن من">
-            <input name="age_min" type="number" min={1} className={inputClass} />
+            <input name="age_min" type="number" min={1} defaultValue={j.age_min ?? ""} className={inputClass} />
           </Field>
           <Field label="السن لحد">
-            <input name="age_max" type="number" min={1} className={inputClass} />
+            <input name="age_max" type="number" min={1} defaultValue={j.age_max ?? ""} className={inputClass} />
           </Field>
           <Field label="النوع">
-            <select name="gender" defaultValue="" className={inputClass}>
+            <select name="gender" defaultValue={j.gender ?? ""} className={inputClass}>
               <option value="">مش فارقة</option>
               <option value="female">أنثى</option>
               <option value="male">ذكر</option>
@@ -83,60 +87,60 @@ export function JobForm({ userId }: { userId: string }) {
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="اللهجة">
-            <select name="dialect" defaultValue="" className={inputClass}>
+            <select name="dialect" defaultValue={j.dialect ?? ""} className={inputClass}>
               <option value="">مش فارقة</option>
               {DIALECTS.map((d) => <option key={d}>{d}</option>)}
             </select>
           </Field>
           <Field label="المجال">
-            <select name="niche" defaultValue="" className={inputClass}>
+            <select name="niche" defaultValue={j.niche ?? ""} className={inputClass}>
               <option value="">اختار</option>
               {NICHES.map((n) => <option key={n}>{n}</option>)}
             </select>
           </Field>
         </div>
-        <Check name="wants_children" label="محتاج طفل (ولي الأمر هو اللي هيقدّم)" />
+        <Check name="wants_children" label="محتاج طفل (ولي الأمر هو اللي هيقدّم)" defaultChecked={!!j.wants_children} />
       </Card>
 
       <Card className="space-y-5">
-        <h2 className="text-lg font-bold">المكان والميزانية</h2>
+        <h2 className="text-2xl">المكان والميزانية</h2>
         <div className="grid gap-5 sm:grid-cols-3">
           <Field label="مكان التصوير">
-            <select name="location" required defaultValue="creator_home" className={inputClass}>
+            <select name="location" required defaultValue={j.location ?? "creator_home"} className={inputClass}>
               {Object.entries(SHOOT_LOCATION).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </Field>
           <Field label="المحافظة">
-            <select name="governorate" required defaultValue="" className={inputClass}>
+            <select name="governorate" required defaultValue={j.governorate ?? ""} className={inputClass}>
               <option value="" disabled>اختار</option>
               {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
             </select>
           </Field>
           <Field label="المنطقة">
-            <input name="area" className={inputClass} />
+            <input name="area" defaultValue={j.area ?? ""} className={inputClass} />
           </Field>
         </div>
         <Field label="المواصلات">
-          <select name="transport_by" defaultValue="" className={inputClass}>
+          <select name="transport_by" defaultValue={j.transport_by ?? ""} className={inputClass}>
             <option value="">حسب الاتفاق</option>
             {Object.entries(TRANSPORT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </Field>
         <div className="grid gap-5 sm:grid-cols-3">
           <Field label="الميزانية من (جنيه)">
-            <input name="budget_min" type="number" min={1} required className={inputClass} />
+            <input name="budget_min" type="number" min={1} required defaultValue={j.budget_min} className={inputClass} />
           </Field>
           <Field label="لحد (جنيه)">
-            <input name="budget_max" type="number" min={1} required className={inputClass} />
+            <input name="budget_max" type="number" min={1} required defaultValue={j.budget_max} className={inputClass} />
           </Field>
           <Field label="آخر معاد للتسليم">
-            <input name="deadline" type="date" min={today} required className={inputClass} />
+            <input name="deadline" type="date" min={today} required defaultValue={j.deadline} className={inputClass} />
           </Field>
         </div>
       </Card>
 
       <Card className="space-y-5">
-        <h2 className="text-lg font-bold">حقوق الاستخدام</h2>
+        <h2 className="text-2xl">حقوق الاستخدام</h2>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="الفيديو هيتنشر إزاي؟" hint="الإعلانات الممولة سعرها أعلى.">
             <select name="usage" value={usage} onChange={(e) => setUsage(e.target.value)} className={inputClass}>
@@ -145,19 +149,19 @@ export function JobForm({ userId }: { userId: string }) {
           </Field>
           {usage === "paid_ads" && (
             <Field label="مدة الإعلانات (بالشهور)">
-              <input name="usage_months" type="number" min={1} defaultValue={3} className={inputClass} />
+              <input name="usage_months" type="number" min={1} defaultValue={j.usage_months ?? 3} className={inputClass} />
             </Field>
           )}
         </div>
-        <Check name="raw_files" label="محتاج الملفات الخام" />
+        <Check name="raw_files" label="محتاج الملفات الخام" defaultChecked={!!j.raw_files} />
         <Field label="ملاحظات">
-          <textarea name="notes" rows={3} className={inputClass} />
+          <textarea name="notes" rows={3} defaultValue={j.notes ?? ""} className={inputClass} />
         </Field>
       </Card>
 
       <ErrorNote message={state?.error} />
       <button disabled={pending} className={`${buttonClass} w-full sm:w-auto`}>
-        {pending ? "جاري النشر..." : "انشر الطلب"}
+        {pending ? "جاري الحفظ..." : job ? "احفظ التعديلات" : "انشر الطلب"}
       </button>
     </form>
   );
