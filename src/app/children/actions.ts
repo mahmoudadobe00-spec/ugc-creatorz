@@ -36,9 +36,10 @@ export async function saveChild(_: FormState, form: FormData): Promise<FormState
     existing = data;
   }
 
-  const ownPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${user.id}/`;
+  // Child photos live in the private child-media bucket; we store the path inside the guardian's folder.
   const avatar = text(form, "avatar_url");
-  if (avatar && avatar !== existing?.avatar_url && !avatar.startsWith(ownPrefix)) return { error: "الصورة لازم تترفع من هنا." };
+  if (avatar && avatar !== existing?.avatar_url && !/^[0-9a-f-]{36}\/[A-Za-z0-9._-]+$/.test(avatar)) return { error: "الصورة لازم تترفع من هنا." };
+  if (avatar && !avatar.startsWith(`${user.id}/`)) return { error: "الصورة لازم تترفع من هنا." };
   const cert = text(form, "birth_cert_path");
   if (cert && cert !== existing?.birth_cert_path && !cert.startsWith(`${user.id}/`)) return { error: "شهادة الميلاد لازم تترفع من هنا." };
 

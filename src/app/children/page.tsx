@@ -7,6 +7,7 @@ import { Avatar } from "@/components/person";
 import { Card } from "@/components/ui";
 import { ChildForm } from "./child-form";
 import { deleteChild } from "./actions";
+import { signChildPhotos } from "@/lib/child-photos";
 
 export default async function ChildrenPage({ searchParams }: PageProps<"/children">) {
   const supabase = await createClient();
@@ -24,6 +25,7 @@ export default async function ChildrenPage({ searchParams }: PageProps<"/childre
   ]);
   const children = (kids ?? []) as any[];
   const editing = typeof edit === "string" ? children.find((c) => c.id === edit) : undefined;
+  const photos = await signChildPhotos(supabase, children.map((c) => c.avatar_url));
   const year = new Date().getFullYear();
 
   return (
@@ -49,6 +51,7 @@ export default async function ChildrenPage({ searchParams }: PageProps<"/childre
           <ChildForm
             userId={user.id}
             child={editing}
+            photoPreview={editing?.avatar_url ? photos[editing.avatar_url] : undefined}
             portfolio={editing ? (works ?? []).filter((w: any) => w.child_id === editing.id).map((w: any) => w.url) : []}
           />
         )}
@@ -59,7 +62,7 @@ export default async function ChildrenPage({ searchParams }: PageProps<"/childre
             {children.map((c) => (
               <Card key={c.id} className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <Avatar name={c.display_name} url={c.avatar_url} className="h-16 w-16 text-2xl" />
+                  <Avatar name={c.display_name} url={c.avatar_url ? photos[c.avatar_url] : null} className="h-16 w-16 text-2xl" />
                   <div>
                     <b className="text-lg">{c.display_name}</b>
                     <p className="text-sm text-muted">{year - c.birth_year} سنين · {c.gender === "female" ? "بنت" : "ولد"}</p>

@@ -7,6 +7,7 @@ import { Avatar, Star, VerifiedBadge } from "@/components/person";
 import { ROLES, TRANSPORT, label } from "@/lib/constants";
 import { platformOf, thumbnailOf } from "@/lib/media";
 import { inviteToJob } from "@/app/jobs/actions";
+import { signChildPhotos } from "@/lib/child-photos";
 
 const isWebUrl = (url: string | null | undefined): url is string => !!url && /^https?:\/\//i.test(url);
 
@@ -90,6 +91,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
   const { data: kids } = profile.role === "guardian"
     ? await supabase.from("children").select("id, display_name, birth_year, gender, avatar_url, verified, look_tags").eq("guardian_id", id)
     : { data: [] };
+  const kidPhotos = await signChildPhotos(supabase, (kids ?? []).map((k) => k.avatar_url));
   const invitedJobIds = (invites ?? []).map((i) => i.job_id);
 
   return (
@@ -192,7 +194,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
                   <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                     {kids.map((k) => (
                       <div key={k.id} className="space-y-2 rounded-3xl border border-line bg-card p-4 text-center">
-                        <Avatar name={k.display_name} url={k.avatar_url} className="mx-auto h-24 w-24 text-4xl" />
+                        <Avatar name={k.display_name} url={k.avatar_url ? kidPhotos[k.avatar_url] : null} className="mx-auto h-24 w-24 text-4xl" />
                         <b className="block">{k.display_name}</b>
                         <span className="text-sm text-muted">{new Date().getFullYear() - k.birth_year} سنين · {k.gender === "female" ? "بنت" : "ولد"}</span>
                         {k.verified && <VerifiedBadge className="mx-auto" />}

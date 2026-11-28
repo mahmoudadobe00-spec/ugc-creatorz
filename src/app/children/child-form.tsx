@@ -5,11 +5,58 @@ import { useActionState, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { shrinkImage } from "@/lib/shrink-image";
 import { saveChild } from "./actions";
-import { PhotoUpload } from "@/components/photo-upload";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
 import { LOOK_TAGS } from "@/lib/constants";
 
-export function ChildForm({ userId, child, portfolio = [] }: { userId: string; child?: any; portfolio?: string[] }) {
+// Child photo goes to the PRIVATE child-media bucket; the form keeps the storage path, not a link.
+function ChildPhoto({ userId, initialPath, initialPreview }: { userId: string; initialPath: string; initialPreview?: string }) {
+  const [path, setPath] = useState(initialPath);
+  const [preview, setPreview] = useState(initialPreview ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErr("");
+    setBusy(true);
+    try {
+      const blob = await shrinkImage(file, 600);
+      const p = `${userId}/child-${Date.now()}.webp`;
+      const { error } = await createClient().storage.from("child-media").upload(p, blob, { contentType: "image/webp" });
+      if (error) throw error;
+      setPath(p);
+      setPreview(URL.createObjectURL(blob));
+    } catch {
+      setErr("مقدرناش نرفع الصورة. جرّب تاني.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <span className="block text-sm font-medium">صورة الطفل</span>
+      <div className="flex items-center gap-4">
+        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border border-line bg-surface">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {preview && <img src={preview} alt="" className="h-full w-full object-cover" />}
+        </div>
+        <label className="cursor-pointer rounded-full border border-line px-4 py-2 text-sm hover:border-brand">
+          {busy ? "جاري الرفع..." : preview ? "غيّر الصورة" : "ارفع صورة"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={onPick} disabled={busy} className="sr-only" />
+        </label>
+      </div>
+      <span className="block text-xs text-muted">الصورة محمية: بيشوفها البراندات الموثّقة بس. وأي تغيير في الصورة أو البيانات بيرجّع التوثيق للمراجعة.</span>
+      <input type="hidden" name="avatar_url" value={path} />
+      {err && <span className="block text-sm text-red-300">{err}</span>}
+    </div>
+  );
+}
+
+export function ChildForm({
+  userId, child, portfolio = [], photoPreview,
+}: { userId: string; child?: any; portfolio?: string[]; photoPreview?: string }) {
   const [state, action, pending] = useActionState(saveChild, undefined);
   const [cert, setCert] = useState<string>(child?.birth_cert_path ?? "");
   const [busy, setBusy] = useState(false);
@@ -38,7 +85,7 @@ export function ChildForm({ userId, child, portfolio = [] }: { userId: string; c
     <form action={action} className="space-y-6">
       {child && <input type="hidden" name="child_id" value={child.id} />}
       <Card className="space-y-5">
-        <PhotoUpload userId={userId} kind="avatar" name="avatar_url" initialUrl={c.avatar_url ?? null} label="صورة الطفل" />
+        <ChildPhoto userId={userId} initialPath={c.avatar_url ?? ""} initialPreview={photoPreview} />
         <div className="grid gap-5 sm:grid-cols-3">
           <Field label="الاسم الأول بس" hint="الاسم الكامل مش بيظهر لأي حد.">
             <input name="display_name" required defaultValue={c.display_name} className={inputClass} />
