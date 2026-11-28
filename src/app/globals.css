@@ -1,16 +1,35 @@
 @import "tailwindcss";
 
-/* Brand palette "تركواز هادي" — the only place colors are defined. */
+/* Brand palette "جريء Gen Z" — the only place colors are defined. */
 :root {
-  --brand: #0b7d7d;      /* turquoise, darkened from #0FA3A3 so white text passes AA contrast */
-  --brand-ink: #ffffff;
-  --accent: #f4a261;
-  --accent-ink: #5a2e00;
-  --ink: #0b2545;
-  --muted: #4f6275;
-  --surface: #f5fafa;
+  --brand: #c6f432;      /* lime */
+  --brand-ink: #0e0e0e;  /* text on lime */
+  --accent: #7b61ff;     /* violet */
+  --accent-ink: #ffffff;
+  --ink: #f5f5f0;
+  --muted: #b9b9b0;
+  --surface: #0e0e0e;
+  --card: #1a1a1a;
+  --line: #2a2a2a;
+  color-scheme: dark;
+}
+
+/* Light mode: same lime identity on a warm white background. */
+:root[data-theme="light"] {
+  --brand: #c6f432;
+  --brand-ink: #0e0e0e;
+  --accent: #6a4ff0;
+  --accent-ink: #ffffff;
+  --ink: #0e0e0e;
+  --muted: #55554d;
+  --surface: #f6f6f0;
   --card: #ffffff;
-  --line: #dcebeb;
+  --line: #e4e4dc;
+  color-scheme: light;
+}
+/* Lime text is unreadable on white, so text in the brand color turns dark olive. */
+:root[data-theme="light"] .text-brand {
+  color: #456000;
 }
 
 @theme inline {
@@ -23,10 +42,23 @@
   --color-surface: var(--surface);
   --color-card: var(--card);
   --color-line: var(--line);
-  --font-sans: var(--font-arabic);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
 }
 
 body {
   background: var(--surface);
   color: var(--ink);
+}
+
+/* Theme toggle icon: sun in dark mode, moon in light mode */
+.theme-light-only { display: none; }
+:root[data-theme="light"] .theme-light-only { display: block; }
+:root[data-theme="light"] .theme-dark-only { display: none; }
+
+/* Display font for headings everywhere */
+h1, h2, .font-display {
+  font-family: var(--font-heading), var(--font-body), sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
 }

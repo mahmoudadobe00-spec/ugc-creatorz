@@ -1,0 +1,178 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { GOVERNORATES, JOB_NEED, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE } from "@/lib/constants";
+import type { FormState } from "@/app/auth/actions";
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
+const num = (f: FormData, k: string) => {
+  const v = text(f, k);
+  return v === null ? null : Number(v);
+};
+const oneOf = <T extends Record<string, string>>(map: T, v: string | null) => (v && v in map ? v : null);
+
+async function requireUser() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  return { supabase, user };
+}
+
+export async function createJob(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+
+  const title = text(form, "title");
+  const product = text(form, "product");
+  const deliverables = text(form, "deliverables");
+  const need = oneOf(JOB_NEED, text(form, "need"));
+  const location = oneOf(SHOOT_LOCATION, text(form, "location"));
+  const governorate = text(form, "governorate");
+  const budgetMin = num(form, "budget_min");
+  const budgetMax = num(form, "budget_max");
+  const deadline = text(form, "deadline");
+  const usage = oneOf(USAGE, text(form, "usage")) ?? "organic";
+
+  if (!title || !product || !deliverables) return { error: "اكتب العنوان والمنتج والمطلوب تسليمه." };
+  if (!need || !location) return { error: "اختار نوع المطلوب ومكان التصوير." };
+  if (!governorate || !(GOVERNORATES as readonly string[]).includes(governorate)) return { error: "اختار المحافظة." };
+  if (budgetMin == null || budgetMax == null || budgetMin <= 0 || budgetMax < budgetMin) {
+    return { error: "الميزانية لازم تكون أرقام، والحد الأقصى أكبر من أو يساوي الحد الأدنى." };
+  }
+  if (!deadline || deadline < new Date().toISOString().slice(0, 10)) return { error: "اختار معاد تسليم في المستقبل." };
+
+  const ownPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${user.id}/`;
+  const images = form.getAll("images").map(String).filter(Boolean).slice(0, 6);
+  if (images.some((u) => !u.startsWith(ownPrefix))) return { error: "الصور لازم تترفع من هنا." };
+  const referenceLinks = String(form.get("reference_links") ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (referenceLinks.some((l) => !/^https?:\/\/\S+$/i.test(l))) return { error: "كل لينك ريفرنس لازم يبدأ بـ https://" };
+
+  const { data, error } = await supabase
+    .from("jobs")
+    .insert({
+      client_id: user.id,
+      title,
+      need,
+      product,
+      product_delivery: oneOf(PRODUCT_DELIVERY, text(form, "product_delivery")),
+      product_returned: form.get("product_returned") === "on",
+      deliverables,
+      script_by_client: form.get("script_by_client") === "on",
+      age_min: num(form, "age_min"),
+      age_max: num(form, "age_max"),
+      gender: text(form, "gender"),
+      dialect: text(form, "dialect"),
+      niche: text(form, "niche"),
+      wants_children: form.get("wants_children") === "on",
+      location,
+      governorate,
+      area: text(form, "area"),
+      transport_by: oneOf(TRANSPORT, text(form, "transport_by")),
+      budget_min: budgetMin,
+      budget_max: budgetMax,
+      deadline,
+      usage,
+      usage_months: usage === "paid_ads" ? num(form, "usage_months") : null,
+      raw_files: form.get("raw_files") === "on",
+      notes: text(form, "notes"),
+      images,
+      description: text(form, "description"),
+      reference_links: referenceLinks,
+    })
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    console.error("createJob failed:", error?.message);
+    return { error: "حصلت مشكلة في نشر الطلب. اتأكد إن حسابك حساب عميل." };
+  }
+  redirect(`/jobs/${data.id}`);
+}
+
+export async function submitOffer(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+  const jobId = text(form, "job_id");
+  const offerId = text(form, "offer_id");
+  const basePrice = num(form, "base_price");
+  const deliveryDate = text(form, "delivery_date");
+
+  if (!jobId) return { error: "الطلب مش موجود." };
+  if (!basePrice || basePrice <= 0) return { error: "اكتب السعر الأساسي." };
+  if (!deliveryDate) return { error: "اختار معاد التسليم." };
+
+  const fields = {
+    base_price: basePrice,
+    transport_fee: num(form, "transport_fee") ?? 0,
+    travel_fee: num(form, "travel_fee") ?? 0,
+    usage_fee: num(form, "usage_fee") ?? 0,
+    deposit_percent: Math.min(100, Math.max(0, num(form, "deposit_percent") ?? 0)),
+    delivery_date: deliveryDate,
+    free_revisions: num(form, "free_revisions") ?? 1,
+    message: text(form, "message"),
+  };
+
+  const { error } = offerId
+    ? await supabase.from("offers").update({ ...fields, status: "pending" }).eq("id", offerId).eq("applicant_id", user.id)
+    : await supabase.from("offers").insert({ ...fields, job_id: jobId, applicant_id: user.id, child_id: text(form, "child_id") });
+
+  if (error) {
+    console.error("submitOffer failed:", error.message);
+    if (error.code === "23505") return { error: "إنت مقدّم عرض على الطلب ده قبل كده." };
+    return { error: "مقدرناش نحفظ العرض. ممكن الطلب اتقفل أو العرض اتقبل خلاص." };
+  }
+  revalidatePath(`/jobs/${jobId}`);
+  return undefined;
+}
+
+export async function withdrawOffer(form: FormData) {
+  const { supabase, user } = await requireUser();
+  const offerId = text(form, "offer_id");
+  const jobId = text(form, "job_id");
+  await supabase.from("offers").update({ status: "withdrawn" }).eq("id", offerId).eq("applicant_id", user.id);
+  revalidatePath(`/jobs/${jobId}`);
+}
+
+export async function decideOffer(form: FormData) {
+  const { supabase, user } = await requireUser();
+  const offerId = text(form, "offer_id");
+  const decision = text(form, "decision");
+  if (!offerId || !decision || !["accepted", "rejected", "countered"].includes(decision)) return;
+
+  const { data: offer } = await supabase
+    .from("offers")
+    .select("id, job_id, applicant_id, total, status, jobs!inner(client_id)")
+    .eq("id", offerId)
+    .single();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  if (!offer || (offer as any).jobs.client_id !== user.id || offer.status !== "pending") return;
+
+  const { error } = await supabase.from("offers").update({ status: decision }).eq("id", offerId);
+  if (error) {
+    console.error("decideOffer failed:", error.message);
+    return;
+  }
+
+  if (decision === "accepted") {
+    const { error: dealError } = await supabase.from("deals").insert({
+      offer_id: offer.id,
+      job_id: offer.job_id,
+      client_id: user.id,
+      provider_id: offer.applicant_id,
+      agreed_total: offer.total,
+    });
+    if (dealError) console.error("deal insert failed:", dealError.message);
+  }
+  revalidatePath(`/jobs/${offer.job_id}`);
+}
+
+export async function setJobStatus(form: FormData) {
+  const { supabase, user } = await requireUser();
+  const jobId = text(form, "job_id");
+  const status = text(form, "status");
+  if (!jobId || (status !== "open" && status !== "closed")) return;
+  await supabase.from("jobs").update({ status }).eq("id", jobId).eq("client_id", user.id);
+  revalidatePath(`/jobs/${jobId}`);
+}

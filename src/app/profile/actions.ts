@@ -25,7 +25,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const { data: profile } = await supabase.from("profiles").select("role, avatar_url, cover_url").eq("id", user.id).single();
   if (!profile) return { error: "البروفايل مش موجود. جرّب تخرج وتدخل تاني." };
   const role = profile.role as string;
   const isProvider = role === "creator" || role === "photographer";
@@ -38,8 +38,19 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   const links = lines(form, isProvider ? "portfolio" : "social_links");
   if (links.some((l) => !/^https?:\/\//i.test(l))) return { error: "كل لينك لازم يبدأ بـ https://" };
 
+  // Photos must be our own uploads inside this user's folder (or the photo already saved).
+  const ownPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${user.id}/`;
+  const avatarUrl = text(form, "avatar_url");
+  const coverUrl = text(form, "cover_url");
+  const allowed = (u: string | null, current: string | null) => !u || u === current || u.startsWith(ownPrefix);
+  if (!allowed(avatarUrl, profile.avatar_url) || !allowed(coverUrl, profile.cover_url)) {
+    return { error: "الصورة لازم تترفع من هنا." };
+  }
+
   const transport = text(form, "transport");
   const update: Record<string, unknown> = {
+    avatar_url: avatarUrl,
+    cover_url: coverUrl,
     full_name: fullName,
     bio: text(form, "bio"),
     governorate,
@@ -53,6 +64,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
       travel_fee: num(form, "travel_fee"),
       transport: transport && transport in TRANSPORT ? transport : null,
       free_revisions: num(form, "free_revisions") ?? 1,
+      starting_price: num(form, "starting_price"),
     });
   }
   if (role === "client") {

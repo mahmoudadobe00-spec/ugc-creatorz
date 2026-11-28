@@ -1,28 +1,39 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
-import { Card } from "@/components/ui";
-import { ROLES, TRANSPORT } from "@/lib/constants";
+import { Avatar, Star, VerifiedBadge } from "@/components/person";
+import { ROLES, TRANSPORT, label } from "@/lib/constants";
+import { platformOf, thumbnailOf } from "@/lib/media";
 
 const isWebUrl = (url: string | null | undefined): url is string => !!url && /^https?:\/\//i.test(url);
 
-function Tags({ items }: { items: string[] }) {
+function Chips({ items, strong = false }: { items: string[]; strong?: boolean }) {
   if (!items.length) return null;
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((t) => (
-        <span key={t} className="rounded-full bg-brand/10 px-3 py-1 text-sm text-ink">{t}</span>
+        <span key={t} className={`rounded-full px-3 py-1.5 text-sm ${strong ? "bg-brand/15 text-ink" : "border border-line"}`}>{t}</span>
       ))}
     </div>
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Stat({ k, v, highlight = false }: { k: string; v: React.ReactNode; highlight?: boolean }) {
   return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-medium text-muted">{label}</h3>
-      <div>{children}</div>
+    <div className={`rounded-2xl p-4 ${highlight ? "bg-brand text-brand-ink" : "border border-line bg-card"}`}>
+      <span className={`text-sm ${highlight ? "opacity-80" : "text-muted"}`}>{k}</span>
+      <b className="mt-1 block font-display text-3xl font-normal">{v}</b>
+    </div>
+  );
+}
+
+function Row({ k, v }: { k: string; v: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3 border-b border-line py-2.5 text-sm last:border-0">
+      <span className="text-muted">{k}</span>
+      <b className="text-left">{v}</b>
     </div>
   );
 }
@@ -34,114 +45,178 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
   if (!profile || profile.role === "admin") notFound();
 
-  const [{ data: creator }, { data: photographer }, { data: portfolio }, { data: reviews }, { data: me }] =
+  const [{ data: creator }, { data: photographer }, { data: portfolio }, { data: reviews }, { data: deals }, { data: me }] =
     await Promise.all([
       supabase.from("creator_details").select("*").eq("profile_id", id).maybeSingle(),
       supabase.from("photographer_details").select("*").eq("profile_id", id).maybeSingle(),
-      supabase.from("portfolio_items").select("id, url").eq("owner_id", id).is("child_id", null).order("created_at"),
-      supabase.from("reviews").select("rating").eq("reviewee_id", id),
+      supabase.from("portfolio_items").select("id, url, title").eq("owner_id", id).is("child_id", null).order("created_at"),
+      supabase
+        .from("reviews")
+        .select("id, rating, comment, created_at, reviewer:profiles!reviews_reviewer_id_fkey(full_name, brand_name, avatar_url)")
+        .eq("reviewee_id", id)
+        .order("created_at", { ascending: false }),
+      supabase.from("deals").select("id").eq("status", "completed").or(`client_id.eq.${id},provider_id.eq.${id}`),
       supabase.auth.getUser(),
     ]);
+
+  const works = await Promise.all(
+    (portfolio ?? []).filter((p) => isWebUrl(p.url)).map(async (p) => ({ ...p, platform: platformOf(p.url), thumb: await thumbnailOf(p.url) })),
+  );
 
   const isMe = me.user?.id === id;
   const ratingCount = reviews?.length ?? 0;
   const rating = ratingCount ? (reviews!.reduce((s, r) => s + r.rating, 0) / ratingCount).toFixed(1) : null;
   const age = creator?.birth_year ? new Date().getFullYear() - creator.birth_year : null;
   const isProvider = profile.role === "creator" || profile.role === "photographer";
+  const name = profile.brand_name || profile.full_name;
+  const isFemale = creator?.gender === "female";
 
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 pb-16">
-        <Card>
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold">{profile.brand_name || profile.full_name}</h1>
-              <p className="mt-1 text-muted">
-                {ROLES[profile.role as keyof typeof ROLES]}
-                {profile.governorate && ` · ${profile.governorate}`}
-                {profile.area && `، ${profile.area}`}
-                {age && ` · ${age} سنة`}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 text-sm">
-              {profile.verification === "verified" && (
-                <span className="rounded-full bg-accent px-3 py-1 font-medium text-accent-ink">موثّق</span>
-              )}
-              <span className="rounded-full border border-line px-3 py-1">
-                {rating ? `${rating} من 5 (${ratingCount} تقييم)` : "لسه مفيش تقييمات"}
-              </span>
-            </div>
-          </div>
-          {profile.bio && <p className="mt-4 whitespace-pre-line leading-8">{profile.bio}</p>}
-          {isMe && (
-            <Link href="/profile/edit" className="mt-5 inline-block font-medium text-brand">
-              عدّل بياناتك ←
-            </Link>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-16">
+        <div className="relative h-44 overflow-hidden rounded-[2rem] bg-accent md:h-60">
+          {isWebUrl(profile.cover_url) ? (
+            <img src={profile.cover_url} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <>
+              <div className="absolute -left-10 -top-16 h-64 w-64 rounded-full bg-brand" />
+              <div className="absolute bottom-[-6rem] left-56 h-56 w-56 rounded-full bg-black/25" />
+            </>
           )}
-        </Card>
+        </div>
 
-        {creator && (
-          <Card className="space-y-5">
-            <Row label="المجالات"><Tags items={creator.niches} /></Row>
-            <Row label="نوع المحتوى"><Tags items={creator.content_types} /></Row>
-            <Row label="اللهجات"><Tags items={creator.dialects} /></Row>
-            <Row label="الستايل"><Tags items={creator.look_tags} /></Row>
-            <p className="text-sm text-muted">
-              {creator.self_shoots ? "بيصوّر نفسه" : "محتاج مصور"}
-              {creator.device && ` · ${creator.device}`}
+        <div className="relative z-10 -mt-16 flex flex-wrap items-end gap-5 px-2 md:-mt-20 md:px-8">
+          <Avatar name={name} url={profile.avatar_url} className="h-32 w-32 border-[6px] border-surface text-6xl md:h-40 md:w-40" />
+          <div className="min-w-[240px] flex-1 space-y-1 pb-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-4xl md:text-5xl">{name}</h1>
+              {profile.verification === "verified" && <VerifiedBadge />}
+            </div>
+            <p className="text-muted">
+              {label(ROLES, profile.role)}
+              {age && ` · ${age} سنة`}
+              {profile.governorate && ` · ${profile.governorate}`}
+              {profile.area && `، ${profile.area}`}
             </p>
-            {isWebUrl(creator.intro_video_url) && (
-              <a href={creator.intro_video_url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-brand">
-                شوف الفيديو التعريفي ←
-              </a>
-            )}
-          </Card>
-        )}
+          </div>
+          <div className="flex gap-2 pb-2">
+            {isMe ? (
+              <Link href="/profile/edit" className="rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">عدّل بروفايلك</Link>
+            ) : isProvider ? (
+              <Link href="/jobs/new" className="rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">{isFemale ? "ادعيها لطلب" : "ادعوه لطلب"}</Link>
+            ) : null}
+          </div>
+        </div>
 
-        {photographer && (
-          <Card className="space-y-5">
-            <Row label="الخدمات"><Tags items={photographer.services} /></Row>
-            {photographer.equipment && (
-              <Row label="المعدات"><p className="whitespace-pre-line leading-7">{photographer.equipment}</p></Row>
-            )}
-            <p className="text-sm text-muted">
-              {photographer.years_experience != null && `${photographer.years_experience} سنين خبرة`}
-              {photographer.has_studio && " · عنده استوديو"}
-            </p>
-          </Card>
-        )}
+        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Stat k="التقييم" v={<span className="inline-flex items-center gap-2">{rating ?? "جديد"}{rating && <Star className="h-5 w-5" />}</span>} />
+          <Stat k="صفقات مكتملة" v={deals?.length ?? 0} />
+          {isProvider ? <Stat k="تعديلات مجانية" v={profile.free_revisions} /> : <Stat k="المجال" v={profile.industry ?? "—"} />}
+          {isProvider ? (
+            <Stat k="يبدأ من" v={profile.starting_price ? `${Number(profile.starting_price).toLocaleString("en-US")} ج` : "حسب الطلب"} highlight />
+          ) : (
+            <Stat k="التقييمات" v={ratingCount} highlight />
+          )}
+        </div>
 
-        {isProvider && (
-          <Card className="space-y-5">
-            <Row label="الأعمال">
-              {portfolio?.length ? (
-                <ul className="space-y-2" dir="ltr">
-                  {portfolio.filter((p) => isWebUrl(p.url)).map((p) => (
-                    <li key={p.id} className="truncate">
-                      <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="text-brand underline">
-                        {p.url}
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
+          <div className="space-y-6">
+            {isProvider && (
+              <section className="space-y-4">
+                <h2 className="text-3xl">الأعمال <span className="text-muted">({works.length})</span></h2>
+                {works.length ? (
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                    {works.map((w, i) => (
+                      <a
+                        key={w.id}
+                        href={w.url}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className={`group relative block aspect-[9/14] overflow-hidden rounded-2xl ${i % 2 ? "bg-accent" : "bg-card"}`}
+                      >
+                        {w.thumb && <img src={w.thumb} alt="" className="absolute inset-0 h-full w-full object-cover transition group-hover:scale-105" />}
+                        <span className="absolute right-3 top-3 rounded-full bg-black/75 px-2.5 py-1 text-xs text-white">{w.platform}</span>
+                        <span className="absolute inset-0 flex items-center justify-center">
+                          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-black transition group-hover:scale-110">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z" /></svg>
+                          </span>
+                        </span>
+                        {w.title && <span className="absolute inset-x-0 bottom-0 bg-black/70 p-3 text-sm font-bold text-white">{w.title}</span>}
                       </a>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted">لسه مفيش أعمال.</p>
-              )}
-            </Row>
-            <Row label="السفر والمواصلات">
-              <p className="leading-7">
-                {profile.transport ? `المواصلات: ${TRANSPORT[profile.transport as keyof typeof TRANSPORT]}` : "المواصلات: حسب الاتفاق"}
-                <br />
-                {profile.accepts_travel
-                  ? `بيقبل السفر${profile.travel_governorates.length ? ` لـ ${profile.travel_governorates.join("، ")}` : ""}${profile.travel_fee ? ` بزيادة ${profile.travel_fee} جنيه` : ""}`
-                  : "مش بيسافر برا محافظته"}
-                <br />
-                {`${profile.free_revisions} تعديل مجاني`}
-              </p>
-            </Row>
-          </Card>
-        )}
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-muted">لسه مفيش أعمال.</p>
+                )}
+              </section>
+            )}
+
+            <section className="space-y-4">
+              <h2 className="text-3xl">التقييمات <span className="text-muted">({ratingCount})</span></h2>
+              {!ratingCount && <p className="text-muted">لسه مفيش تقييمات.</p>}
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+              {(reviews as any[] | null)?.map((r) => (
+                <article key={r.id} className="space-y-3 rounded-3xl border border-line bg-card p-5">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={r.reviewer?.brand_name || r.reviewer?.full_name || "؟"} url={r.reviewer?.avatar_url} className="h-11 w-11 text-lg" />
+                    <b>{r.reviewer?.brand_name || r.reviewer?.full_name}</b>
+                    <span className="mr-auto flex" aria-label={`${r.rating} من 5`}>
+                      {Array.from({ length: 5 }, (_, i) => (
+                        <Star key={i} className={i < r.rating ? "" : "opacity-20"} />
+                      ))}
+                    </span>
+                  </div>
+                  {r.comment && <p className="leading-7">{r.comment}</p>}
+                </article>
+              ))}
+            </section>
+          </div>
+
+          <aside className="space-y-4">
+            {profile.bio && (
+              <div className="rounded-3xl border border-line bg-card p-5">
+                <h2 className="mb-2 text-2xl">نبذة</h2>
+                <p className="whitespace-pre-line leading-8">{profile.bio}</p>
+                {isWebUrl(creator?.intro_video_url) && (
+                  <a href={creator.intro_video_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 inline-block font-bold text-brand">
+                    شوف الفيديو التعريفي ←
+                  </a>
+                )}
+              </div>
+            )}
+
+            {creator && (
+              <div className="space-y-4 rounded-3xl border border-line bg-card p-5">
+                <div className="space-y-2"><span className="text-sm text-muted">المجالات</span><Chips items={creator.niches} strong /></div>
+                <div className="space-y-2"><span className="text-sm text-muted">نوع المحتوى</span><Chips items={creator.content_types} strong /></div>
+                <div className="space-y-2"><span className="text-sm text-muted">اللهجات والستايل</span><Chips items={[...creator.dialects, ...creator.look_tags]} /></div>
+              </div>
+            )}
+
+            {photographer && (
+              <div className="space-y-4 rounded-3xl border border-line bg-card p-5">
+                <div className="space-y-2"><span className="text-sm text-muted">الخدمات</span><Chips items={photographer.services} strong /></div>
+                {photographer.equipment && (
+                  <div className="space-y-2"><span className="text-sm text-muted">المعدات</span><p className="whitespace-pre-line leading-7">{photographer.equipment}</p></div>
+                )}
+              </div>
+            )}
+
+            {isProvider && (
+              <div className="rounded-3xl border border-line bg-card p-5">
+                <h2 className="mb-2 text-2xl">السفر والتصوير</h2>
+                <Row k="بيسافر" v={profile.accepts_travel ? (profile.travel_governorates.length ? profile.travel_governorates.join("، ") : "أيوه") : "لأ"} />
+                {profile.accepts_travel && profile.travel_fee ? <Row k="زيادة السفر" v={`${profile.travel_fee} جنيه`} /> : null}
+                <Row k="المواصلات" v={profile.transport ? TRANSPORT[profile.transport as keyof typeof TRANSPORT] : "حسب الاتفاق"} />
+                {creator?.device && <Row k="الجهاز" v={creator.device} />}
+                {creator && <Row k="بيصوّر نفسه" v={creator.self_shoots ? "أيوه" : "محتاج مصور"} />}
+                {photographer && <Row k="استوديو" v={photographer.has_studio ? "عنده" : "مفيش"} />}
+                {photographer?.years_experience != null && <Row k="الخبرة" v={`${photographer.years_experience} سنين`} />}
+              </div>
+            )}
+          </aside>
+        </div>
       </main>
     </>
   );

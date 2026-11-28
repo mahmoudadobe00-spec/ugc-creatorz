@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { SiteHeader } from "@/components/site-header";
+import { JobCard, JOB_CARD_SELECT } from "@/components/job-card";
+import { GOVERNORATES, JOB_NEED, NICHES } from "@/lib/constants";
+
+const one = (v: string | string[] | undefined) => (typeof v === "string" && v ? v : undefined);
+const select = "rounded-full border border-line bg-surface px-4 py-3 outline-none focus:border-brand";
+
+export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
+  const sp = await searchParams;
+  const governorate = one(sp.governorate);
+  const need = one(sp.need);
+  const niche = one(sp.niche);
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).single()
+    : { data: null };
+
+  let query = supabase.from("jobs").select(JOB_CARD_SELECT).eq("status", "open").order("created_at", { ascending: false }).limit(60);
+  if (governorate) query = query.eq("governorate", governorate);
+  if (need && need in JOB_NEED) query = query.eq("need", need);
+  if (niche) query = query.eq("niche", niche);
+  const { data } = await query;
+  const jobs = data ?? [];
+
+  return (
+    <>
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-16">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-5xl md:text-6xl">الطلبات المفتوحة</h1>
+            <p className="mt-2 text-muted">قدّم عرضك بالحسبة كاملة، والعميل يختار</p>
+          </div>
+          {me?.role === "client" && (
+            <Link href="/jobs/new" className="rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">انشر طلب جديد</Link>
+          )}
+        </div>
+
+        <form className="mt-6 flex flex-wrap items-center gap-2 rounded-3xl border border-line bg-card p-3">
+          <select name="need" defaultValue={need ?? ""} className={select} aria-label="نوع المطلوب">
+            <option value="">كل الأنواع</option>
+            {Object.entries(JOB_NEED).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          <select name="governorate" defaultValue={governorate ?? ""} className={select} aria-label="المحافظة">
+            <option value="">كل المحافظات</option>
+            {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
+          </select>
+          <select name="niche" defaultValue={niche ?? ""} className={select} aria-label="المجال">
+            <option value="">كل المجالات</option>
+            {NICHES.map((n) => <option key={n}>{n}</option>)}
+          </select>
+          <button className="mr-auto rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">بحث</button>
+        </form>
+
+        <p className="mt-4 text-sm text-muted">{jobs.length} طلب</p>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {jobs.map((j) => <JobCard key={j.id} j={j} />)}
+        </div>
+        {jobs.length === 0 && <p className="mt-10 text-center text-muted">مفيش طلبات مفتوحة بالفلاتر دي.</p>}
+      </main>
+    </>
+  );
+}

@@ -1,85 +1,142 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
-
-const roles = [
-  {
-    title: "عميل أو براند",
-    text: "انشر طلبك بالمواصفات والميزانية، واستقبل عروض وقارن البروفايلات قبل ما تختار.",
-    cta: "انشر طلب",
-    href: "/signup?role=client",
-  },
-  {
-    title: "صانع محتوى UGC",
-    text: "اعمل بروفايل بأعمالك وأسعارك والمحافظات اللي بتقبل تسافر لها، وقدّم على الطلبات.",
-    cta: "سجّل كصانع محتوى",
-    href: "/signup?role=creator",
-  },
-  {
-    title: "مصور",
-    text: "اعرض معداتك وخبرتك وأعمالك، وقدّم على الطلبات اللي محتاجة مصور.",
-    cta: "سجّل كمصور",
-    href: "/signup?role=photographer",
-  },
-];
+import { Avatar, PersonCard, VerifiedBadge } from "@/components/person";
+import { createClient } from "@/lib/supabase/server";
+import { loadPeopleCards } from "@/lib/people";
+import { JobCard, JOB_CARD_SELECT } from "@/components/job-card";
 
 const steps = [
-  "العميل ينشر طلب أو يبعت دعوة مباشرة",
-  "صناع المحتوى والمصورين يقدّموا عروض بالحسبة كاملة",
-  "العميل يراجع البروفايلات والأعمال ويقبل العرض المناسب",
-  "الدفع بيكون بينكم مباشرة، والمنصة بتسجل كل دفعة وتأكيد استلامها",
-  "التسليم والتقييم من الطرفين",
+  { title: "انشر طلبك", text: "المنتج والمواصفات والميزانية ومعاد التسليم." },
+  { title: "استقبل عروض", text: "كل عرض بالحسبة كاملة: السعر والمواصلات والسفر." },
+  { title: "اختار واتفق", text: "قارن الأعمال والتقييمات واقبل العرض المناسب." },
+  { title: "استلم وقيّم", text: "الدفعات بتتسجل وتتأكد، والتقييم من الطرفين." },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+  const [featured, { data: jobsData }] = await Promise.all([
+    loadPeopleCards(supabase, { role: "creator", verifiedOnly: false, limit: 4 }),
+    supabase
+      .from("jobs")
+      .select(JOB_CARD_SELECT)
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .limit(3),
+  ]);
+  const jobs = (jobsData ?? []) as any[];
+  const hero = featured[0];
+
   return (
     <main className="flex-1">
       <SiteHeader />
 
-      <section className="mx-auto max-w-5xl px-6 pb-16 pt-10 text-center sm:pt-20">
-        <span className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-ink">
-          في كل محافظات مصر
-        </span>
-        <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-bold leading-tight sm:text-5xl">
-          لاقي صانع المحتوى المناسب لبراندك في دقايق
-        </h1>
-        <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted">
-          انشر طلبك، واستقبل عروض من صناع محتوى UGC ومصورين، وشوف أعمالهم وتقييماتهم قبل ما تختار.
-        </p>
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href="/signup?role=client" className="rounded-xl bg-brand px-6 py-3 font-medium text-brand-ink">
-            انشر طلبك
-          </Link>
-          <Link href="/signup?role=creator" className="rounded-xl border border-line bg-card px-6 py-3 font-medium">
-            أنا صانع محتوى
-          </Link>
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-6 md:grid-cols-2 md:pt-12">
+        <div className="space-y-6">
+          <span className="inline-block -rotate-3 rounded-full bg-accent px-4 py-2 text-sm font-bold text-accent-ink">0% عمولة · مجاني بالكامل</span>
+          <h1 className="text-6xl leading-[1.05] md:text-7xl">
+            محتوى <span className="text-brand">حقيقي</span>
+            <br />
+            من ناس حقيقيين
+          </h1>
+          <p className="max-w-lg text-lg leading-8 text-muted">
+            بدل جروبات الفيسبوك والكومنتات: انشر طلبك، وخلّي أحسن صناع محتوى UGC في مصر يقدّموا عليه.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/signup?role=client" className="rounded-full bg-brand px-7 py-4 text-lg font-bold text-brand-ink hover:brightness-110">انشر طلبك</Link>
+            <Link href="/signup?role=creator" className="rounded-full border border-ink/20 px-7 py-4 text-lg font-bold hover:border-brand">أنا صانع محتوى</Link>
+          </div>
+        </div>
+
+        <div className="relative grid grid-cols-2 gap-4">
+          <div className="rotate-2 rounded-3xl border-2 border-brand bg-card p-5">
+            <div className="flex items-center gap-3">
+              <Avatar name={hero?.name ?? "ن"} url={hero?.avatarUrl} className="h-14 w-14 text-2xl" />
+              <div>
+                <b className="block">{hero?.name ?? "صانع محتوى"}</b>
+                <span className="text-sm text-muted">{hero?.tags[0] ?? "UGC"}</span>
+              </div>
+            </div>
+            {hero?.verified && <VerifiedBadge className="mt-4" />}
+            <p className="mt-4 font-display text-3xl text-brand">
+              {hero?.startingPrice ? `${Number(hero.startingPrice).toLocaleString("en-US")} ج` : "حسب الطلب"}
+            </p>
+            <span className="text-xs text-muted">يبدأ من</span>
+          </div>
+          <div className="-rotate-2 self-end rounded-3xl bg-accent p-5 text-accent-ink">
+            <span className="text-sm opacity-80">طلب جديد</span>
+            <b className="mt-1 block text-lg leading-7">{jobs[0]?.title ?? "فيديوهات UGC لمنتجك"}</b>
+            <p className="mt-2 font-display text-2xl">
+              {jobs[0] ? `${jobs[0].budget_min} – ${jobs[0].budget_max} ج` : "ميزانيتك"}
+            </p>
+          </div>
+          <div className="col-span-2 rounded-3xl bg-card p-5">
+            <span className="font-display text-5xl text-brand">27</span>
+            <span className="mr-3 text-muted">محافظة، من إسكندرية لأسوان</span>
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-5xl gap-4 px-6 pb-16 sm:grid-cols-3">
-        {roles.map((r) => (
-          <div key={r.title} className="flex flex-col rounded-2xl border border-line bg-card p-6">
-            <h2 className="text-lg font-bold">{r.title}</h2>
-            <p className="mt-2 flex-1 leading-7 text-muted">{r.text}</p>
-            <Link href={r.href} className="mt-5 font-medium text-brand">
-              {r.cta} ←
-            </Link>
+      <section className="border-y border-line bg-card">
+        <div className="mx-auto max-w-6xl space-y-6 px-5 py-14">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-4xl md:text-5xl">صناع محتوى مميزين</h2>
+              <p className="mt-1 text-muted">موثّقين وعندهم أعمال وتقييمات</p>
+            </div>
+            <Link href="/people" className="font-bold text-brand">شوف الكل ←</Link>
           </div>
-        ))}
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {featured.map((p) => <PersonCard key={p.id} p={p} />)}
+          </div>
+        </div>
       </section>
 
-      <section className="mx-auto max-w-3xl px-6 pb-24">
-        <h2 className="text-center text-2xl font-bold">الصفقة بتمشي إزاي</h2>
-        <ol className="mt-8 space-y-3">
-          {steps.map((s, i) => (
-            <li key={s} className="flex items-center gap-4 rounded-xl border border-line bg-card p-4">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-brand-ink">
-                {i + 1}
-              </span>
-              <span className="leading-7">{s}</span>
-            </li>
-          ))}
-        </ol>
+      <section className="mx-auto max-w-6xl space-y-6 px-5 py-14">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-4xl md:text-5xl">أحدث الطلبات</h2>
+            <p className="mt-1 text-muted">قدّم عرضك قبل ما الطلب يتقفل</p>
+          </div>
+          <Link href="/jobs" className="font-bold text-brand">كل الطلبات ←</Link>
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          {jobs.map((j) => <JobCard key={j.id} j={j} />)}
+          {jobs.length === 0 && <p className="text-muted">مفيش طلبات مفتوحة دلوقتي.</p>}
+        </div>
       </section>
+
+      <section className="bg-brand text-brand-ink">
+        <div className="mx-auto max-w-6xl space-y-8 px-5 py-14">
+          <h2 className="text-center text-4xl md:text-5xl">الصفقة بتمشي إزاي؟</h2>
+          <ol className="grid gap-4 md:grid-cols-4">
+            {steps.map((s, i) => (
+              <li key={s.title} className="rounded-3xl bg-brand-ink p-6 text-[#f5f5f0]">
+                <span className="font-display text-5xl text-[#c6f432]">{i + 1}</span>
+                <b className="mt-2 block text-lg">{s.title}</b>
+                <p className="mt-1 leading-7 text-[#b9b9b0]">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 py-14">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-[2rem] bg-accent p-8 text-accent-ink md:p-12">
+          <div className="max-w-xl space-y-2">
+            <h2 className="text-4xl md:text-5xl">إنت صانع محتوى أو مصور؟</h2>
+            <p className="text-lg leading-8 opacity-90">اعمل بروفايلك بأعمالك وأسعارك، وخلّي البراندات توصلك. التسجيل مجاني.</p>
+          </div>
+          <Link href="/signup?role=creator" className="rounded-full bg-white px-7 py-4 text-lg font-bold text-black">اعمل بروفايلك</Link>
+        </div>
+      </section>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-sm text-muted">
+          <span><span className="font-display text-lg text-ink">UGC <span className="text-brand">CREATORZ</span></span> · أول منصة تجمع صناع محتوى UGC في مصر</span>
+          <span>تطوير Mahmoud Ali · Filmmaker · Videography · Video Editor · 01015008841 · 01033846056</span>
+        </div>
+      </footer>
     </main>
   );
 }

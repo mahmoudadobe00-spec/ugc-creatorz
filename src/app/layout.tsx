@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Lalezar, Readex_Pro } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
+import { MobileNav } from "@/components/mobile-nav";
 
-const arabic = IBM_Plex_Sans_Arabic({
-  variable: "--font-arabic",
+const heading = Lalezar({
+  variable: "--font-heading",
+  subsets: ["arabic", "latin"],
+  weight: "400",
+});
+
+const body = Readex_Pro({
+  variable: "--font-body",
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "700"],
 });
@@ -16,8 +24,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ar" dir="rtl" className={`${arabic.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+    <html lang="ar" dir="rtl" suppressHydrationWarning className={`${heading.variable} ${body.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col pb-20 font-sans md:pb-0">
+        {/* Apply the saved theme before the page shows, so light mode doesn't flash dark. */}
+        <Script id="theme" strategy="beforeInteractive">
+          {`try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`}
+        </Script>
+        {children}
+        <MobileNav />
+      </body>
     </html>
   );
 }
