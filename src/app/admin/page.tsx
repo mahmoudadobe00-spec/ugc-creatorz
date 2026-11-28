@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { Avatar } from "@/components/person";
 import { Card, inputClass } from "@/components/ui";
 import { DEAL_STATUS, ROLES, label } from "@/lib/constants";
-import { resolveReport, setBan, setVerification } from "./actions";
+import { resolveReport, setBan, setVerification, verifyChild } from "./actions";
 
 function Stat({ k, v }: { k: string; v: number }) {
   return (
@@ -61,7 +61,16 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         .limit(10),
     ]);
 
-  const idPaths = ((pending ?? []) as any[]).map((p) => p.profile_private?.id_document_path).filter(Boolean);
+  const { data: pendingKids } = await supabase
+    .from("children")
+    .select("id, display_name, birth_year, birth_cert_path, guardian:profiles!children_guardian_id_fkey(id, full_name)")
+    .eq("verified", false)
+    .not("birth_cert_path", "is", null);
+
+  const idPaths = [
+    ...((pending ?? []) as any[]).map((p) => p.profile_private?.id_document_path),
+    ...((pendingKids ?? []) as any[]).map((k) => k.birth_cert_path),
+  ].filter(Boolean);
   const { data: signed } = idPaths.length ? await supabase.storage.from("ids").createSignedUrls(idPaths, 600) : { data: [] };
   const idUrl = (path?: string) => (path ? signed?.find((s) => s.path === path)?.signedUrl ?? undefined : undefined);
 
@@ -99,6 +108,31 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               </div>
               <form action={setVerification} className="flex gap-2">
                 <input type="hidden" name="profile_id" value={p.id} />
+                <button name="decision" value="verified" className="rounded-full bg-brand px-5 py-2.5 font-bold text-brand-ink">وثّق</button>
+                <button name="decision" value="rejected" className="rounded-full border border-line px-5 py-2.5">ارفض</button>
+              </form>
+            </div>
+          ))}
+        </Card>
+
+        <Card className="space-y-4">
+          <h2 className="text-3xl">توثيق الأطفال ({pendingKids?.length ?? 0})</h2>
+          {!pendingKids?.length && <p className="text-muted">مفيش أطفال مستنيين التوثيق.</p>}
+          {(pendingKids as any[] | null)?.map((k) => (
+            <div key={k.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-line p-4">
+              {idUrl(k.birth_cert_path) ? (
+                <a href={idUrl(k.birth_cert_path)} target="_blank" rel="noopener noreferrer">
+                  <img src={idUrl(k.birth_cert_path)} alt="شهادة الميلاد" className="h-24 w-36 rounded-xl object-cover" />
+                </a>
+              ) : (
+                <span className="flex h-24 w-36 items-center justify-center rounded-xl bg-line text-xs text-muted">مفيش صورة</span>
+              )}
+              <div className="flex-1">
+                <b>{k.display_name}</b> · {new Date().getFullYear() - k.birth_year} سنين
+                <p className="text-sm text-muted">ولي الأمر: <Link href={`/u/${k.guardian?.id}`} className="text-brand">{k.guardian?.full_name}</Link></p>
+              </div>
+              <form action={verifyChild} className="flex gap-2">
+                <input type="hidden" name="child_id" value={k.id} />
                 <button name="decision" value="verified" className="rounded-full bg-brand px-5 py-2.5 font-bold text-brand-ink">وثّق</button>
                 <button name="decision" value="rejected" className="rounded-full border border-line px-5 py-2.5">ارفض</button>
               </form>

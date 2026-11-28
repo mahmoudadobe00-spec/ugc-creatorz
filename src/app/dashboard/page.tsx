@@ -57,6 +57,8 @@ export default async function DashboardPage() {
           <div className="flex gap-2">
             {isClient && <Link href="/jobs/new" className="rounded-xl bg-brand px-5 py-3 font-medium text-brand-ink">انشر طلب</Link>}
             {!isClient && <Link href="/jobs" className="rounded-xl bg-brand px-5 py-3 font-medium text-brand-ink">دوّر على طلبات</Link>}
+            {me.role === "guardian" && <Link href="/children" className="rounded-xl border border-line bg-card px-5 py-3">الأطفال</Link>}
+            {me.role === "admin" && <Link href="/admin" className="rounded-xl border border-line bg-card px-5 py-3">لوحة الإدارة</Link>}
             <Link href="/profile/edit" className="rounded-xl border border-line bg-card px-5 py-3">تعديل البيانات</Link>
           </div>
         </div>

@@ -28,6 +28,19 @@ export async function setVerification(form: FormData) {
   revalidatePath("/admin");
 }
 
+export async function verifyChild(form: FormData) {
+  const supabase = await requireAdmin();
+  const id = val(form, "child_id");
+  const decision = val(form, "decision");
+  if (!id) return;
+  if (decision === "verified") {
+    await supabase.from("children").update({ verified: true }).eq("id", id);
+  } else {
+    await supabase.from("children").update({ birth_cert_path: null, verified: false }).eq("id", id);
+  }
+  revalidatePath("/admin");
+}
+
 export async function setBan(form: FormData) {
   const supabase = await requireAdmin();
   const id = val(form, "profile_id");

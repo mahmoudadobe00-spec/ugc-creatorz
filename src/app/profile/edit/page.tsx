@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
@@ -52,9 +53,9 @@ export default async function EditProfilePage() {
           نوع الحساب: {ROLES[profile.role as keyof typeof ROLES] ?? profile.role}
         </p>
         {profile.role === "guardian" && (
-          <p className="mb-6 rounded-xl border border-line bg-card p-4 text-sm leading-7 text-muted">
-            إضافة الأطفال وبروفايلاتهم هتكون في مرحلة جاية، بعد مراجعة الجانب القانوني.
-          </p>
+          <Link href="/children" className="mb-6 block rounded-2xl border border-brand/50 bg-brand/10 p-4 font-bold">
+            إدارة بروفايلات الأطفال ←
+          </Link>
         )}
         <div className="mb-6">
           <VerifyBox userId={user.id} status={profile.verification} />

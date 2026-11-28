@@ -85,6 +85,11 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
       ])
     : [{ data: [] }, { data: [] }];
   const myOpenJobs = openJobs ?? [];
+
+  // Children show only to people the database allows (guardian, admins, verified clients).
+  const { data: kids } = profile.role === "guardian"
+    ? await supabase.from("children").select("id, display_name, birth_year, gender, avatar_url, verified, look_tags").eq("guardian_id", id)
+    : { data: [] };
   const invitedJobIds = (invites ?? []).map((i) => i.job_id);
 
   return (
@@ -176,6 +181,26 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
                   </div>
                 ) : (
                   <p className="text-muted">لسه مفيش أعمال.</p>
+                )}
+              </section>
+            )}
+
+            {profile.role === "guardian" && (
+              <section className="space-y-4">
+                <h2 className="text-3xl">الأطفال</h2>
+                {kids?.length ? (
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                    {kids.map((k) => (
+                      <div key={k.id} className="space-y-2 rounded-3xl border border-line bg-card p-4 text-center">
+                        <Avatar name={k.display_name} url={k.avatar_url} className="mx-auto h-24 w-24 text-4xl" />
+                        <b className="block">{k.display_name}</b>
+                        <span className="text-sm text-muted">{new Date().getFullYear() - k.birth_year} سنين · {k.gender === "female" ? "بنت" : "ولد"}</span>
+                        {k.verified && <VerifiedBadge className="mx-auto" />}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-muted">بروفايلات الأطفال بتظهر للبراندات الموثّقة بس.</p>
                 )}
               </section>
             )}
