@@ -29,6 +29,20 @@ export function SignupForm({ defaultRole }: { defaultRole: string }) {
       <Field label="الاسم" hint="لو براند، اكتب اسمك واسم البراند هتضيفه بعدين.">
         <input name="full_name" required className={inputClass} autoComplete="name" />
       </Field>
+      <Field label="رقم الموبايل" hint="رقم مصري يبدأ بـ 01. مش بيظهر لحد غير الطرف التاني بعد الاتفاق.">
+        <input
+          name="phone"
+          type="tel"
+          required
+          dir="ltr"
+          inputMode="numeric"
+          pattern="01[0125][0-9]{8}"
+          maxLength={11}
+          placeholder="01XXXXXXXXX"
+          className={inputClass}
+          autoComplete="tel"
+        />
+      </Field>
       <Field label="الإيميل">
         <input name="email" type="email" required dir="ltr" className={inputClass} autoComplete="email" />
       </Field>

@@ -17,6 +17,8 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
   if (!(role in ROLES)) return { error: "اختار نوع الحساب." };
   if (password.length < 8) return { error: "الباسورد لازم يكون 8 حروف أو أكتر." };
   if (form.get("accept_terms") !== "on") return { error: "لازم توافق على الشروط والخصوصية." };
+  const phone = String(form.get("phone") ?? "").replace(/[\s-]/g, "").replace(/^\+?20/, "0");
+  if (!/^01[0125][0-9]{8}$/.test(phone)) return { error: "اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)." };
 
   const origin = (await headers()).get("origin");
   const supabase = await createClient();
@@ -24,7 +26,7 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
     email,
     password,
     options: {
-      data: { role, full_name: fullName },
+      data: { role, full_name: fullName, phone },
       emailRedirectTo: `${origin}/auth/callback?next=/profile/edit`,
     },
   });
