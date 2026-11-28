@@ -16,11 +16,18 @@ create policy "child media upload by guardian" on storage.objects for insert to 
   with check (bucket_id = 'child-media' and (storage.foldername(name))[1] = auth.uid()::text
               and exists (select 1 from profiles where id = auth.uid() and role = 'guardian'));
 
--- Same people who may see the child: the guardian, admins, verified clients.
+-- The guardian and admins see their files; verified clients see only photos of children that exist now
+-- (never old, replaced or deleted photos, and no listing of the folder).
 drop policy if exists "child media read" on storage.objects;
 create policy "child media read" on storage.objects for select to authenticated
   using (bucket_id = 'child-media'
-         and ((storage.foldername(name))[1] = auth.uid()::text or is_admin() or is_verified_client()));
+         and ((storage.foldername(name))[1] = auth.uid()::text
+              or is_admin()
+              or (is_verified_client() and exists (select 1 from public.children c where c.avatar_url = storage.objects.name))));
+
+drop policy if exists "child media delete by guardian" on storage.objects;
+create policy "child media delete by guardian" on storage.objects for delete to authenticated
+  using (bucket_id = 'child-media' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- avatar_url now holds a private storage path inside the guardian's own folder (never a public link).
 alter table children drop constraint if exists child_avatar_https;

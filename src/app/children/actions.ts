@@ -64,6 +64,11 @@ export async function saveChild(_: FormState, form: FormData): Promise<FormState
     return { error: "مقدرناش نحفظ بيانات الطفل." };
   }
 
+  // Remove the replaced photo so it doesn't linger in storage.
+  if (existing?.avatar_url && existing.avatar_url !== avatar) {
+    await supabase.storage.from("child-media").remove([existing.avatar_url]);
+  }
+
   await supabase.from("portfolio_items").delete().eq("owner_id", user.id).eq("child_id", saved.id);
   if (links.length) {
     await supabase.from("portfolio_items").insert(links.map((url) => ({ owner_id: user.id, child_id: saved.id, url })));
@@ -77,7 +82,12 @@ export async function deleteChild(form: FormData) {
   const { supabase, user } = await requireGuardian();
   const childId = text(form, "child_id");
   if (!childId) return;
+  const { data: child } = await supabase.from("children").select("avatar_url").eq("id", childId).eq("guardian_id", user.id).maybeSingle();
   const { error } = await supabase.from("children").delete().eq("id", childId).eq("guardian_id", user.id);
-  if (error) console.error("deleteChild failed:", error.message);
+  if (error) {
+    console.error("deleteChild failed:", error.message);
+    return;
+  }
+  if (child?.avatar_url) await supabase.storage.from("child-media").remove([child.avatar_url]);
   revalidatePath("/children");
 }
