@@ -17,9 +17,11 @@ const steps = [
 
 export default async function Home() {
   const supabase = await createClient();
-  const [user, creators, { data: jobsData }] = await Promise.all([
+  const [user, creators, brands, { data: jobsData }] = await Promise.all([
     currentUser(),
     loadPeopleCards(supabase, { role: "creator", verifiedOnly: false, limit: 24 }),
+    // Every brand and client, verified or not; verified ones come first.
+    loadPeopleCards(supabase, { role: "client", verifiedOnly: false, limit: 8 }),
     supabase
       .from("jobs")
       .select(JOB_CARD_SELECT)
@@ -127,6 +129,28 @@ export default async function Home() {
             />
           )}
         </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl space-y-6 px-5 py-14">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-4xl md:text-5xl">براندات وعملاء على المنصة</h2>
+            <p className="mt-1 text-muted">اللي بيدوّروا على صناع محتوى ومصورين دلوقتي</p>
+          </div>
+          <Link href="/people?role=client" className="font-bold text-brand">شوف الكل ←</Link>
+        </div>
+        {brands.length ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {brands.map((p) => <PersonCard key={p.id} p={p} />)}
+          </div>
+        ) : (
+          <EmptyState
+            title="كن أول براند هنا"
+            text="سجّل براندك ببلاش، وصناع المحتوى والمصورين يشوفوك ويبعتولك عروضهم."
+            href={user ? "/jobs/new" : "/signup?role=client"}
+            cta="سجّل براندك"
+          />
+        )}
       </section>
 
       <section className="mx-auto max-w-6xl space-y-6 px-5 py-14">
