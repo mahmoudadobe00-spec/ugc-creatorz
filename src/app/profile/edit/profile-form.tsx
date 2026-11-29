@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { saveProfile } from "@/app/profile/actions";
 import {
-  CONTENT_TYPES, DIALECTS, GOVERNORATES, LOOK_TAGS, NICHES, PHOTO_SERVICES, TRANSPORT,
+  CONTENT_TYPES, DIALECT_GROUPS, GOVERNORATES, LOOK_TAGS, NICHES, PHOTO_SERVICES, TRANSPORT,
 } from "@/lib/constants";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
 import { PhotoUpload } from "@/components/photo-upload";
@@ -142,7 +142,16 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
               </select>
             </Field>
           </div>
-          <Field label="اللهجات واللغات"><CheckGroup name="dialects" options={DIALECTS} selected={c?.dialects ?? []} /></Field>
+          <div className="space-y-3">
+            <span className="block text-sm font-medium">اللهجات واللغات اللي بتتكلمها كويس</span>
+            <span className="block text-xs text-muted">اختار كل اللي تقدر تعمل بيه فيديو بثقة. البراندات بتدوّر بيها.</span>
+            {DIALECT_GROUPS.map((g) => (
+              <div key={g.label} className="space-y-2 rounded-2xl border border-line p-3">
+                <span className="block text-xs font-bold text-muted">{g.label}</span>
+                <CheckGroup name="dialects" options={g.items} selected={c?.dialects ?? []} />
+              </div>
+            ))}
+          </div>
           <Field label="المجالات"><CheckGroup name="niches" options={NICHES} selected={c?.niches ?? []} /></Field>
           <Field label="نوع المحتوى"><CheckGroup name="content_types" options={CONTENT_TYPES} selected={c?.content_types ?? []} /></Field>
           <Field label="الشكل والستايل" hint="اختار اللي يوصفك، عشان العملاء يلاقوك بسهولة.">

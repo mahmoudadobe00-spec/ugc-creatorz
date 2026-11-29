@@ -8,6 +8,7 @@ export type PeopleFilters = {
   governorate?: string;
   niche?: string;
   gender?: string;
+  dialect?: string;
   verifiedOnly?: boolean;
   limit?: number;
 };
@@ -27,6 +28,7 @@ export async function loadPeopleCards(supabase: SupabaseClient, f: PeopleFilters
   if (f.verifiedOnly) q = q.eq("verification", "verified");
   if (f.role === "creator" && f.niche) q = q.contains("creator_details.niches", [f.niche]);
   if (f.role === "creator" && f.gender) q = q.eq("creator_details.gender", f.gender);
+  if (f.role === "creator" && f.dialect) q = q.contains("creator_details.dialects", [f.dialect]);
 
   const { data } = await q;
   const rows = (data ?? []) as any[];

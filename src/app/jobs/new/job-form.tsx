@@ -4,7 +4,7 @@
 import { useActionState, useState } from "react";
 import { createJob, updateJob } from "@/app/jobs/actions";
 import {
-  DIALECTS, GOVERNORATES, JOB_NEED, NICHES, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE,
+  DIALECT_GROUPS, GOVERNORATES, JOB_NEED, NICHES, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE,
 } from "@/lib/constants";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
 import { ImagesUpload } from "@/components/images-upload";
@@ -89,7 +89,11 @@ export function JobForm({ userId, job }: { userId: string; job?: any }) {
           <Field label="اللهجة">
             <select name="dialect" defaultValue={j.dialect ?? ""} className={inputClass}>
               <option value="">مش فارقة</option>
-              {DIALECTS.map((d) => <option key={d}>{d}</option>)}
+              {DIALECT_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.items.map((d) => <option key={d}>{d}</option>)}
+                </optgroup>
+              ))}
             </select>
           </Field>
           <Field label="المجال">

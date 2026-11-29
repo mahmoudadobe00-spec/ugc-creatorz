@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { PersonCard } from "@/components/person";
-import { GOVERNORATES, NICHES } from "@/lib/constants";
+import { DIALECT_GROUPS, GOVERNORATES, NICHES } from "@/lib/constants";
 import { loadPeopleCards } from "@/lib/people";
 
 const TITLES = { creator: "صناع المحتوى", photographer: "المصورين", client: "البراندات" } as const;
@@ -24,6 +24,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
     governorate: one(sp.governorate),
     niche: one(sp.niche),
     gender: one(sp.gender),
+    dialect: one(sp.dialect),
     verifiedOnly: one(sp.verified) === "1",
   };
 
@@ -63,6 +64,14 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
               <select name="niche" defaultValue={filters.niche ?? ""} className={select} aria-label="المجال">
                 <option value="">كل المجالات</option>
                 {NICHES.map((n) => <option key={n}>{n}</option>)}
+              </select>
+              <select name="dialect" defaultValue={filters.dialect ?? ""} className={select} aria-label="اللهجة أو اللغة">
+                <option value="">كل اللهجات واللغات</option>
+                {DIALECT_GROUPS.map((g) => (
+                  <optgroup key={g.label} label={g.label}>
+                    {g.items.map((d) => <option key={d}>{d}</option>)}
+                  </optgroup>
+                ))}
               </select>
               <select name="gender" defaultValue={filters.gender ?? ""} className={select} aria-label="النوع">
                 <option value="">الكل</option>
