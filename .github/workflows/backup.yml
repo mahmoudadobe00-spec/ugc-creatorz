@@ -23,6 +23,16 @@ jobs:
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
+      # Artifacts of a public repo can be downloaded by others, so refuse to back up if this repo isn't private.
+      - name: Make sure the repo is private
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(gh api "repos/${{ github.repository }}" --jq .private)" = "true" ] || {
+            echo "::error::This repo is not private: the backup would expose users' data. Stopping."
+            exit 1
+          }
+
       - uses: supabase/setup-cli@v1
         with:
           version: 3.4.0
