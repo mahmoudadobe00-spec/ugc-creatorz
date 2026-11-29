@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Card } from "@/components/ui";
-import { DEAL_STATUS, OFFER_STATUS, ROLES, label } from "@/lib/constants";
+import { DEAL_STATUS, OFFER_STATUS, ROLES, label, money } from "@/lib/constants";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -25,14 +25,14 @@ export default async function DashboardPage() {
   const [{ data: deals }, { data: jobs }, { data: offers }, { data: payments }, { data: reports }] = await Promise.all([
     supabase
       .from("deals")
-      .select("id, status, agreed_total, client_id, provider_id, created_at, jobs(id, title), client:profiles!deals_client_id_fkey(full_name, brand_name), provider:profiles!deals_provider_id_fkey(full_name)")
+      .select("id, status, agreed_total, client_id, provider_id, created_at, jobs(id, title, currency), client:profiles!deals_client_id_fkey(full_name, brand_name), provider:profiles!deals_provider_id_fkey(full_name)")
       .or(`client_id.eq.${user.id},provider_id.eq.${user.id}`)
       .order("created_at", { ascending: false }),
     isClient
       ? supabase.from("jobs").select("id, title, status, deadline, offers(count)").eq("client_id", user.id).order("created_at", { ascending: false })
       : Promise.resolve({ data: null }),
     !isClient
-      ? supabase.from("offers").select("id, status, total, job_id, jobs(title, status)").eq("applicant_id", user.id).order("created_at", { ascending: false })
+      ? supabase.from("offers").select("id, status, total, job_id, jobs(title, status, currency)").eq("applicant_id", user.id).order("created_at", { ascending: false })
       : Promise.resolve({ data: null }),
     supabase.from("payments").select("deal_id, amount, status"),
     me.role === "admin"
@@ -88,7 +88,7 @@ export default async function DashboardPage() {
               <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4">
                 <div>
                   <Link href={`/deals/${d.id}`} className="font-bold text-brand">{d.jobs?.title}</Link>
-                  <p className="text-sm text-muted">مع {other} · {d.agreed_total} جنيه · اتدفع {paid} جنيه</p>
+                  <p className="text-sm text-muted">مع {other} · {money(d.agreed_total, d.jobs?.currency)} · اتدفع {money(paid, d.jobs?.currency)}</p>
                   {waiting > 0 && <p className="text-sm font-medium text-accent-ink">{waiting} دفعة مستنية تأكيد</p>}
                 </div>
                 <div className="flex items-center gap-2">
@@ -124,7 +124,7 @@ export default async function DashboardPage() {
               <Link key={o.id} href={`/jobs/${o.job_id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4 hover:border-brand">
                 <div>
                   <p className="font-bold">{o.jobs?.title}</p>
-                  <p className="text-sm text-muted">{o.total} جنيه</p>
+                  <p className="text-sm text-muted">{money(o.total, o.jobs?.currency)}</p>
                 </div>
                 <span className="rounded-full bg-brand/10 px-3 py-1 text-sm">{label(OFFER_STATUS, o.status)}</span>
               </Link>

@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { GOVERNORATES, TRANSPORT } from "@/lib/constants";
+import { CURRENCIES, GOVERNORATES, TRANSPORT } from "@/lib/constants";
+
+const oneCurrency = (v: string | null) => (v && v in CURRENCIES ? v : "EGP");
 import type { FormState } from "@/app/auth/actions";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -82,6 +84,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
       transport: transport && transport in TRANSPORT ? transport : null,
       free_revisions: num(form, "free_revisions") ?? 1,
       starting_price: num(form, "starting_price"),
+      price_currency: oneCurrency(text(form, "price_currency")),
     });
   }
   if (role === "client") {

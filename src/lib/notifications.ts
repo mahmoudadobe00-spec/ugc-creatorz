@@ -1,6 +1,8 @@
 // Turns a stored notification into a line of text and a link.
 
-type Payload = { job_id?: string; deal_id?: string; title?: string; total?: number; amount?: number; status?: string; rating?: number };
+import { money } from "@/lib/constants";
+
+type Payload = { job_id?: string; deal_id?: string; title?: string; total?: number; amount?: number; status?: string; rating?: number; currency?: string };
 
 const DEAL_STATUS_TEXT: Record<string, string> = {
   in_progress: "بدأ الشغل في الصفقة",
@@ -16,7 +18,7 @@ export function describe(type: string, p: Payload): { text: string; href: string
   const deal = p.deal_id ? `/deals/${p.deal_id}` : "/dashboard";
   switch (type) {
     case "new_offer":
-      return { text: `جالك عرض جديد بـ ${p.total} جنيه على "${p.title}"`, href: job };
+      return { text: `جالك عرض جديد بـ ${money(p.total, p.currency)} على "${p.title}"`, href: job };
     case "offer_updated":
       return { text: `عرض اتعدّل على "${p.title}"`, href: job };
     case "offer_accepted":
@@ -30,11 +32,11 @@ export function describe(type: string, p: Payload): { text: string; href: string
     case "deal_status":
       return { text: DEAL_STATUS_TEXT[p.status ?? ""] ?? "الصفقة اتحدّثت", href: deal };
     case "payment_logged":
-      return { text: `العميل سجّل دفعة ${p.amount} جنيه، أكّد استلامها`, href: deal };
+      return { text: `العميل سجّل دفعة ${money(p.amount, p.currency)}، أكّد استلامها`, href: deal };
     case "payment_confirmed":
-      return { text: `الدفعة ${p.amount} جنيه اتأكد استلامها`, href: deal };
+      return { text: `الدفعة ${money(p.amount, p.currency)} اتأكد استلامها`, href: deal };
     case "payment_not_received":
-      return { text: `الطرف التاني بيقول إن دفعة ${p.amount} جنيه موصلتش`, href: deal };
+      return { text: `الطرف التاني بيقول إن دفعة ${money(p.amount, p.currency)} موصلتش`, href: deal };
     case "message":
       return { text: "عندك رسايل جديدة", href: p.deal_id ? deal : job };
     case "invite":

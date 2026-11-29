@@ -2,11 +2,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { Avatar } from "@/components/person";
-import { JOB_NEED, USAGE, label } from "@/lib/constants";
+import { JOB_NEED, USAGE, label, moneyRange } from "@/lib/constants";
 
 // Columns a job card needs; select them where you query jobs.
 export const JOB_CARD_SELECT =
-  "id, title, need, governorate, budget_min, budget_max, deadline, usage, niche, wants_children, images, description, offers(count), profiles!jobs_client_id_fkey(full_name, brand_name, avatar_url, verification)";
+  "id, title, currency, need, governorate, budget_min, budget_max, deadline, usage, niche, wants_children, images, description, offers(count), profiles!jobs_client_id_fkey(full_name, brand_name, avatar_url, verification)";
 
 const daysLeft = (d: string) => Math.ceil((Date.parse(d) - Date.now()) / 864e5);
 
@@ -51,7 +51,7 @@ export function JobCard({ j }: { j: any }) {
           {j.wants_children && <span className="rounded-full bg-line px-2.5 py-1">محتاج طفل</span>}
         </div>
         <div className="mt-auto flex items-center justify-between border-t border-line pt-4">
-          <span className="font-display text-2xl text-brand">{j.budget_min} – {j.budget_max} ج</span>
+          <span className="font-display text-2xl text-brand">{moneyRange(j.budget_min, j.budget_max, j.currency)}</span>
           <span className="text-xs text-muted">{count === 0 ? "لسه مفيش عروض" : `${count} عرض`}</span>
         </div>
       </div>

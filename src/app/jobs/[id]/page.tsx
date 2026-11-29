@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Card } from "@/components/ui";
 import {
-  JOB_NEED, OFFER_STATUS, PRODUCT_DELIVERY, ROLES, SHOOT_LOCATION, TRANSPORT, USAGE, label,
+  JOB_NEED, OFFER_STATUS, PRODUCT_DELIVERY, ROLES, SHOOT_LOCATION, TRANSPORT, USAGE, label, money, moneyRange,
 } from "@/lib/constants";
 import { decideOffer, deleteJob, setJobStatus, withdrawOffer } from "@/app/jobs/actions";
 import { OfferForm } from "./offer-form";
@@ -99,7 +99,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
                 {job.status === "open" ? "مفتوح" : "مقفول"}
               </span>
             </div>
-            <p className="mt-2 font-display text-3xl text-brand">{job.budget_min} – {job.budget_max} جنيه</p>
+            <p className="mt-2 font-display text-3xl text-brand">{moneyRange(job.budget_min, job.budget_max, job.currency)}</p>
             {job.description && <p className="mt-4 whitespace-pre-line text-lg leading-8">{job.description}</p>}
             {refs.length > 0 && (
               <div className="mt-4 space-y-2">
@@ -171,7 +171,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
                   </div>
                   <p className="mt-3 text-sm leading-7">
                     أساسي {o.base_price} + مواصلات {o.transport_fee} + سفر {o.travel_fee}
-                    {paidAds && ` + إعلانات ${o.usage_fee}`} = <b>{o.total} جنيه</b>
+                    {paidAds && ` + إعلانات ${o.usage_fee}`} = <b>{money(o.total, job.currency)}</b>
                     {o.deposit_percent > 0 && ` · عربون ${o.deposit_percent}%`}
                     {` · تسليم ${o.delivery_date} · ${o.free_revisions} تعديل مجاني`}
                   </p>
@@ -216,13 +216,13 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             <Card className="space-y-3">
               <h2 className="text-lg font-bold">عرضك</h2>
               <span className={`inline-block rounded-full px-3 py-1 text-xs ${statusColor[myOffer.status]}`}>{label(OFFER_STATUS, myOffer.status)}</span>
-              <p className="text-sm">الإجمالي: <b>{myOffer.total} جنيه</b></p>
+              <p className="text-sm">الإجمالي: <b>{money(myOffer.total, job.currency)}</b></p>
               {myOffer.status === "countered" && (
                 <p className="rounded-lg bg-surface p-3 text-sm leading-6">العميل طلب تعديل. عدّل عرضك وابعته تاني.</p>
               )}
               {(myOffer.status === "pending" || myOffer.status === "countered") && (
                 <>
-                  <OfferForm jobId={job.id} paidAds={paidAds} defaults={{ ...myOffer, offer_id: myOffer.id }} />
+                  <OfferForm jobId={job.id} paidAds={paidAds} currency={job.currency} defaults={{ ...myOffer, offer_id: myOffer.id }} />
                   <form action={withdrawOffer}>
                     <input type="hidden" name="offer_id" value={myOffer.id} />
                     <input type="hidden" name="job_id" value={job.id} />
@@ -246,6 +246,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
               ) : (
                 <OfferForm
                   jobId={job.id}
+                  currency={job.currency}
                   paidAds={paidAds}
                   childrenOptions={me.role === "guardian" ? myChildren ?? [] : undefined}
                   defaults={{

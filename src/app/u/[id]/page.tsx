@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Avatar, Star, VerifiedBadge } from "@/components/person";
-import { ROLES, TRANSPORT, label } from "@/lib/constants";
+import { ROLES, TRANSPORT, label, money } from "@/lib/constants";
 import { platformOf, thumbnailOf } from "@/lib/media";
 import { inviteToJob } from "@/app/jobs/actions";
 import { signChildPhotos } from "@/lib/child-photos";
@@ -149,7 +149,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
           <Stat k="صفقات مكتملة" v={deals?.length ?? 0} />
           {isProvider ? <Stat k="تعديلات مجانية" v={profile.free_revisions} /> : <Stat k="المجال" v={profile.industry ?? "—"} />}
           {isProvider ? (
-            <Stat k="يبدأ من" v={profile.starting_price ? `${Number(profile.starting_price).toLocaleString("en-US")} ج` : "حسب الطلب"} highlight />
+            <Stat k="يبدأ من" v={profile.starting_price ? money(profile.starting_price, profile.price_currency) : "حسب الطلب"} highlight />
           ) : (
             <Stat k="التقييمات" v={ratingCount} highlight />
           )}
@@ -262,7 +262,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
               <div className="rounded-3xl border border-line bg-card p-5">
                 <h2 className="mb-2 text-2xl">السفر والتصوير</h2>
                 <Row k="بيسافر" v={profile.accepts_travel ? (profile.travel_governorates.length ? profile.travel_governorates.join("، ") : "أيوه") : "لأ"} />
-                {profile.accepts_travel && profile.travel_fee ? <Row k="زيادة السفر" v={`${profile.travel_fee} جنيه`} /> : null}
+                {profile.accepts_travel && profile.travel_fee ? <Row k="زيادة السفر" v={money(profile.travel_fee, profile.price_currency)} /> : null}
                 <Row k="المواصلات" v={profile.transport ? TRANSPORT[profile.transport as keyof typeof TRANSPORT] : "حسب الاتفاق"} />
                 {creator?.device && <Row k="الجهاز" v={creator.device} />}
                 {creator && <Row k="بيصوّر نفسه" v={creator.self_shoots ? "أيوه" : "محتاج مصور"} />}

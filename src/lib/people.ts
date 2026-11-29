@@ -17,9 +17,9 @@ export type PeopleFilters = {
 export async function loadPeopleCards(supabase: SupabaseClient, f: PeopleFilters): Promise<CardPerson[]> {
   const select =
     f.role === "creator"
-      ? "id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, creator_details!inner(birth_year, gender, niches)"
+      ? "id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, price_currency, creator_details!inner(birth_year, gender, niches)"
       : f.role === "photographer"
-        ? "id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, photographer_details(services, has_studio)"
+        ? "id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, price_currency, photographer_details(services, has_studio)"
         : "id, full_name, brand_name, avatar_url, governorate, verification, industry";
 
   let q = supabase.from("profiles").select(select).eq("role", f.role).eq("is_banned", false)
@@ -59,6 +59,7 @@ export async function loadPeopleCards(supabase: SupabaseClient, f: PeopleFilters
       meta,
       tags: cd?.niches ?? pd?.services ?? (r.industry ? [r.industry] : []),
       startingPrice: f.role === "client" ? undefined : r.starting_price,
+      currency: r.price_currency,
       rating: rs.length ? (rs.reduce((s: number, x: any) => s + x.rating, 0) / rs.length).toFixed(1) : null,
       works: (works ?? []).filter((w: any) => w.owner_id === r.id).length,
     };

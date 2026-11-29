@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { money } from "@/lib/constants";
 
 const isPhoto = (u: string | null | undefined): u is string => !!u && u.startsWith("https://");
 
@@ -36,6 +37,7 @@ export type CardPerson = {
   meta: string;
   tags: string[];
   startingPrice?: number | null;
+  currency?: string | null;
   rating?: string | null;
   works?: number;
 };
@@ -80,7 +82,7 @@ export function PersonCard({ p }: { p: CardPerson }) {
         <div className="mt-auto flex items-end justify-between border-t border-line pt-3">
           <span className="text-xs text-muted">يبدأ من</span>
           <span className="font-display text-2xl text-brand">
-            {p.startingPrice ? `${Number(p.startingPrice).toLocaleString("en-US")} ج` : "حسب الطلب"}
+            {p.startingPrice ? money(p.startingPrice, p.currency) : "حسب الطلب"}
           </span>
         </div>
       </div>

@@ -45,7 +45,7 @@ export async function logPayment(_: FormState, form: FormData): Promise<FormStat
   const { data: paid } = await supabase.from("payments").select("amount, status").eq("deal_id", dealId).neq("status", "not_received");
   const already = (paid ?? []).reduce((s, p) => s + Number(p.amount), 0);
   if (already + amount > Number(deal.agreed_total)) {
-    return { error: `المبلغ أكبر من الباقي. الباقي ${Number(deal.agreed_total) - already} جنيه.` };
+    return { error: `المبلغ أكبر من الباقي. الباقي ${Number(deal.agreed_total) - already}.` };
   }
 
   const { error } = await supabase.from("payments").insert({

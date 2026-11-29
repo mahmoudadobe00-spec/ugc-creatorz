@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { submitOffer } from "@/app/jobs/actions";
 import { buttonClass, ErrorNote, Field, inputClass } from "@/components/ui";
+import { currencyName, money } from "@/lib/constants";
 
 export type OfferDefaults = {
   offer_id?: string;
@@ -17,14 +18,16 @@ export type OfferDefaults = {
 };
 
 export function OfferForm({
-  jobId, paidAds, defaults, childrenOptions,
+  jobId, paidAds, defaults, childrenOptions, currency,
 }: {
   jobId: string;
   paidAds: boolean;
+  currency?: string | null;
   defaults: OfferDefaults;
   childrenOptions?: { id: string; display_name: string }[];
 }) {
   const [state, action, pending] = useActionState(submitOffer, undefined);
+  const unit = currencyName(currency);
   const [v, setV] = useState({
     base: defaults.base_price ?? 0,
     transport: defaults.transport_fee ?? 0,
@@ -51,17 +54,17 @@ export function OfferForm({
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="السعر الأساسي (جنيه)">
+        <Field label={`السعر الأساسي (${unit})`}>
           <input name="base_price" type="number" min={1} required defaultValue={defaults.base_price} onChange={set("base")} className={inputClass} />
         </Field>
-        <Field label="المواصلات (جنيه)">
+        <Field label={`المواصلات (${unit})`}>
           <input name="transport_fee" type="number" min={0} defaultValue={defaults.transport_fee ?? 0} onChange={set("transport")} className={inputClass} />
         </Field>
-        <Field label="زيادة السفر (جنيه)">
+        <Field label={`زيادة السفر (${unit})`}>
           <input name="travel_fee" type="number" min={0} defaultValue={defaults.travel_fee ?? 0} onChange={set("travel")} className={inputClass} />
         </Field>
         {paidAds && (
-          <Field label="حقوق الإعلانات الممولة (جنيه)">
+          <Field label={`حقوق الإعلانات الممولة (${unit})`}>
             <input name="usage_fee" type="number" min={0} defaultValue={defaults.usage_fee ?? 0} onChange={set("usage")} className={inputClass} />
           </Field>
         )}
@@ -84,10 +87,10 @@ export function OfferForm({
       </Field>
 
       <div className="rounded-xl bg-surface p-4 text-sm leading-7">
-        <div className="flex justify-between font-bold"><span>الإجمالي</span><span>{total} جنيه</span></div>
+        <div className="flex justify-between font-bold"><span>الإجمالي</span><span>{money(total, currency)}</span></div>
         {v.deposit > 0 && (
           <div className="flex justify-between text-muted">
-            <span>العربون قبل التصوير ({v.deposit}%)</span><span>{deposit} جنيه</span>
+            <span>العربون قبل التصوير ({v.deposit}%)</span><span>{money(deposit, currency)}</span>
           </div>
         )}
       </div>

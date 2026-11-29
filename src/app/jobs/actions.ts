@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { GOVERNORATES, JOB_NEED, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE } from "@/lib/constants";
+import { CURRENCIES, GOVERNORATES, JOB_NEED, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE } from "@/lib/constants";
 import type { FormState } from "@/app/auth/actions";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -78,6 +78,10 @@ function parseJob(form: FormData, userId: string, keepImages: string[] = []): { 
       images,
       description: text(form, "description"),
       reference_links: referenceLinks,
+      currency: (() => {
+        const c = text(form, "currency");
+        return c && c in CURRENCIES ? c : "EGP";
+      })(),
     },
   };
 }

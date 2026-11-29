@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Avatar } from "@/components/person";
 import { Card, inputClass } from "@/components/ui";
-import { DEAL_STATUS, label } from "@/lib/constants";
+import { DEAL_STATUS, label, money } from "@/lib/constants";
 import { answerPayment, setDealStatus } from "@/app/deals/actions";
 import { Chat } from "./chat";
 import { DisputeForm, PaymentForm, ReviewForm } from "./forms";
@@ -37,7 +37,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
 
   const { data: deal } = await supabase
     .from("deals")
-    .select("*, jobs(id, title, deliverables, deadline), offers(deposit_percent, delivery_date, free_revisions, base_price, transport_fee, travel_fee, usage_fee), client:profiles!deals_client_id_fkey(id, full_name, brand_name, avatar_url), provider:profiles!deals_provider_id_fkey(id, full_name, avatar_url)")
+    .select("*, jobs(id, title, deliverables, deadline, currency), offers(deposit_percent, delivery_date, free_revisions, base_price, transport_fee, travel_fee, usage_fee), client:profiles!deals_client_id_fkey(id, full_name, brand_name, avatar_url), provider:profiles!deals_provider_id_fkey(id, full_name, avatar_url)")
     .eq("id", id)
     .maybeSingle();
   if (!deal) notFound();
@@ -62,6 +62,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
   const receiptUrl = (path: string) => signed?.find((s) => s.path === path)?.signedUrl ?? undefined;
 
   const total = Number(deal.agreed_total);
+  const cur: string = (deal.jobs as any)?.currency ?? "EGP";
   const confirmed = (payments ?? []).filter((p: any) => p.status === "confirmed").reduce((s: number, p: any) => s + Number(p.amount), 0);
   const pendingSum = (payments ?? []).filter((p: any) => p.status === "pending").reduce((s: number, p: any) => s + Number(p.amount), 0);
   const remaining = Math.max(0, total - confirmed - pendingSum);
@@ -100,11 +101,11 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
             <Card className="space-y-4">
               <h2 className="text-3xl">الفلوس</h2>
               <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-2xl border border-line p-3"><span className="text-xs text-muted">المتفق عليه</span><b className="block font-display text-2xl font-normal">{total} ج</b></div>
-                <div className="rounded-2xl bg-brand p-3 text-brand-ink"><span className="text-xs opacity-80">اتأكد وصوله</span><b className="block font-display text-2xl font-normal">{confirmed} ج</b></div>
-                <div className="rounded-2xl border border-line p-3"><span className="text-xs text-muted">الباقي</span><b className="block font-display text-2xl font-normal">{Math.max(0, total - confirmed)} ج</b></div>
+                <div className="rounded-2xl border border-line p-3"><span className="text-xs text-muted">المتفق عليه</span><b className="block font-display text-2xl font-normal">{money(total, cur)}</b></div>
+                <div className="rounded-2xl bg-brand p-3 text-brand-ink"><span className="text-xs opacity-80">اتأكد وصوله</span><b className="block font-display text-2xl font-normal">{money(confirmed, cur)}</b></div>
+                <div className="rounded-2xl border border-line p-3"><span className="text-xs text-muted">الباقي</span><b className="block font-display text-2xl font-normal">{money(Math.max(0, total - confirmed), cur)}</b></div>
               </div>
-              {depositPercent > 0 && <p className="text-sm text-muted">متفقين على عربون {depositPercent}% = {depositAmount} جنيه قبل التصوير.</p>}
+              {depositPercent > 0 && <p className="text-sm text-muted">متفقين على عربون {depositPercent}% = {money(depositAmount, cur)} قبل التصوير.</p>}
 
               {isClient && providerPrivate?.payout_number && !closed && (
                 <div className="rounded-2xl border border-brand/50 p-4 text-sm leading-7">
@@ -127,7 +128,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
                         <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-line text-xs text-muted">وصل</span>
                       )}
                       <div className="flex-1 text-sm">
-                        <b>{KIND[p.kind]} · {p.amount} جنيه</b>
+                        <b>{KIND[p.kind]} · {money(p.amount, cur)}</b>
                         <span className="block text-muted">{p.method} · {new Date(p.created_at).toLocaleDateString("ar-EG")}</span>
                       </div>
                       {p.status === "pending" && isProvider ? (
@@ -150,7 +151,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
               {isClient && deal.status !== "cancelled" && remaining > 0 && (
                 <div className="border-t border-line pt-4">
                   <h3 className="mb-3 font-bold">سجّل دفعة</h3>
-                  <PaymentForm dealId={deal.id} userId={user.id} remaining={remaining} depositAmount={depositAmount} hasConfirmedDeposit={hasConfirmedDeposit} />
+                  <PaymentForm currency={cur} dealId={deal.id} userId={user.id} remaining={remaining} depositAmount={depositAmount} hasConfirmedDeposit={hasConfirmedDeposit} />
                 </div>
               )}
             </Card>
@@ -219,7 +220,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
               <p className="leading-7">المطلوب: {deal.jobs?.deliverables}</p>
               <p className="text-muted">
                 أساسي {deal.offers?.base_price} + مواصلات {deal.offers?.transport_fee} + سفر {deal.offers?.travel_fee}
-                {Number(deal.offers?.usage_fee) > 0 && ` + إعلانات ${deal.offers?.usage_fee}`} = {total} جنيه · تسليم {deal.offers?.delivery_date}
+                {Number(deal.offers?.usage_fee) > 0 && ` + إعلانات ${deal.offers?.usage_fee}`} = {money(total, cur)} · تسليم {deal.offers?.delivery_date}
               </p>
             </Card>
           </div>

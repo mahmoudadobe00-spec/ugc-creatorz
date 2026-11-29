@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { saveProfile } from "@/app/profile/actions";
 import {
-  CONTENT_TYPES, DIALECT_GROUPS, GOVERNORATES, LOOK_TAGS, NICHES, PHOTO_SERVICES, TRANSPORT,
+  CONTENT_TYPES, CURRENCIES, DIALECT_GROUPS, GOVERNORATES, LOOK_TAGS, NICHES, PHOTO_SERVICES, TRANSPORT,
 } from "@/lib/constants";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
 import { PhotoUpload } from "@/components/photo-upload";
@@ -14,6 +14,7 @@ export type ProfileInitial = {
   avatar_url: string | null;
   cover_url: string | null;
   starting_price: number | null;
+  price_currency: string | null;
   full_name: string;
   bio: string | null;
   governorate: string | null;
@@ -189,9 +190,18 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
           <Field label="لينكات أعمالك" hint="يوتيوب، تيك توك، إنستا، أو Drive. لينك في كل سطر.">
             <textarea name="portfolio" defaultValue={initial.portfolio.join("\n")} rows={4} dir="ltr" className={inputClass} />
           </Field>
-          <Field label="أسعارك تبدأ من (جنيه)" hint="بيظهر على كارتك في صفحة التصفح.">
-            <input name="starting_price" type="number" min={0} defaultValue={initial.starting_price ?? ""} className={inputClass} />
-          </Field>
+          <div className="grid gap-5 sm:grid-cols-[1fr_200px]">
+            <Field label="أسعارك تبدأ من" hint="بيظهر على كارتك في صفحة التصفح.">
+              <input name="starting_price" type="number" min={0} defaultValue={initial.starting_price ?? ""} className={inputClass} />
+            </Field>
+            <Field label="العملة" hint="لأسعارك وزيادة السفر.">
+              <select name="price_currency" defaultValue={initial.price_currency ?? "EGP"} className={inputClass}>
+                {Object.entries(CURRENCIES).map(([code, c]) => (
+                  <option key={code} value={code}>{c.name} ({c.short})</option>
+                ))}
+              </select>
+            </Field>
+          </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="المواصلات">
               <select name="transport" defaultValue={initial.transport ?? ""} className={inputClass}>
@@ -207,7 +217,7 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
           <Field label="المحافظات اللي بتقبل تسافر لها">
             <CheckGroup name="travel_governorates" options={GOVERNORATES} selected={initial.travel_governorates} />
           </Field>
-          <Field label="زيادة السفر (جنيه)">
+          <Field label="زيادة السفر (بنفس العملة)">
             <input name="travel_fee" type="number" min={0} defaultValue={initial.travel_fee ?? ""} className={inputClass} />
           </Field>
         </Card>

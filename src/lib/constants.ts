@@ -68,7 +68,35 @@ export const DEAL_STATUS = {
   disputed: "فيه بلاغ",
 } as const;
 
-export const label = <T extends Record<string, string>>(map: T, key: string | null | undefined) =>
+// Currencies a price can be set in. EGP is the default everywhere.
+export const CURRENCIES = {
+  EGP: { name: "جنيه مصري", short: "ج.م" },
+  USD: { name: "دولار أمريكي", short: "$" },
+  EUR: { name: "يورو", short: "€" },
+  GBP: { name: "جنيه إسترليني", short: "£" },
+  SAR: { name: "ريال سعودي", short: "ر.س" },
+  AED: { name: "درهم إماراتي", short: "د.إ" },
+  KWD: { name: "دينار كويتي", short: "د.ك" },
+  QAR: { name: "ريال قطري", short: "ر.ق" },
+  BHD: { name: "دينار بحريني", short: "د.ب" },
+  OMR: { name: "ريال عماني", short: "ر.ع" },
+  JOD: { name: "دينار أردني", short: "د.أ" },
+} as const;
+export type Currency = keyof typeof CURRENCIES;
+
+const cur = (code?: string | null) => CURRENCIES[(code && code in CURRENCIES ? code : "EGP") as Currency];
+
+// "1,500 ج.م" — a number with its currency.
+export const money = (amount: number | string | null | undefined, code?: string | null) =>
+  `${Number(amount ?? 0).toLocaleString("en-US")} ${cur(code).short}`;
+
+// "1,500 – 3,000 ج.م" — a range with its currency.
+export const moneyRange = (min: number | string, max: number | string, code?: string | null) =>
+  `${Number(min).toLocaleString("en-US")} – ${Number(max).toLocaleString("en-US")} ${cur(code).short}`;
+
+export const currencyName = (code?: string | null) => cur(code).name;
+
+export const label =<T extends Record<string, string>>(map: T, key: string | null | undefined) =>
   key && key in map ? map[key as keyof T] : "—";
 
 export const TRANSPORT = {

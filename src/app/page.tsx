@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { Avatar, PersonCard, VerifiedBadge } from "@/components/person";
 import { createClient } from "@/lib/supabase/server";
 import { loadPeopleCards } from "@/lib/people";
+import { money, moneyRange } from "@/lib/constants";
 import { JobCard, JOB_CARD_SELECT } from "@/components/job-card";
 
 const steps = [
@@ -59,7 +60,7 @@ export default async function Home() {
             </div>
             {hero?.verified && <VerifiedBadge className="mt-4" />}
             <p className="mt-4 font-display text-3xl text-brand">
-              {hero?.startingPrice ? `${Number(hero.startingPrice).toLocaleString("en-US")} ج` : "حسب الطلب"}
+              {hero?.startingPrice ? money(hero.startingPrice, hero.currency) : "حسب الطلب"}
             </p>
             <span className="text-xs text-muted">يبدأ من</span>
           </div>
@@ -67,7 +68,7 @@ export default async function Home() {
             <span className="text-sm opacity-80">طلب جديد</span>
             <b className="mt-1 block text-lg leading-7">{jobs[0]?.title ?? "فيديوهات UGC لمنتجك"}</b>
             <p className="mt-2 font-display text-2xl">
-              {jobs[0] ? `${jobs[0].budget_min} – ${jobs[0].budget_max} ج` : "ميزانيتك"}
+              {jobs[0] ? moneyRange(jobs[0].budget_min, jobs[0].budget_max, jobs[0].currency) : "ميزانيتك"}
             </p>
           </div>
           <div className="col-span-2 rounded-3xl bg-card p-5">

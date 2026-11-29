@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Avatar } from "@/components/person";
 import { Card, inputClass } from "@/components/ui";
-import { DEAL_STATUS, ROLES, label } from "@/lib/constants";
+import { DEAL_STATUS, ROLES, label, money } from "@/lib/constants";
 import { resolveReport, setBan, setVerification, verifyChild } from "./actions";
 
 function Stat({ k, v }: { k: string; v: number }) {
@@ -56,7 +56,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       ).limit(20),
       supabase
         .from("deals")
-        .select("id, status, agreed_total, jobs(title), client:profiles!deals_client_id_fkey(full_name, brand_name), provider:profiles!deals_provider_id_fkey(full_name)")
+        .select("id, status, agreed_total, jobs(title, currency), client:profiles!deals_client_id_fkey(full_name, brand_name), provider:profiles!deals_provider_id_fkey(full_name)")
         .order("created_at", { ascending: false })
         .limit(10),
     ]);
@@ -204,7 +204,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             <Link key={d.id} href={`/deals/${d.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-3 hover:border-brand">
               <span>
                 <b>{d.jobs?.title}</b>
-                <span className="block text-sm text-muted">{d.client?.brand_name || d.client?.full_name} ← {d.provider?.full_name} · {d.agreed_total} ج</span>
+                <span className="block text-sm text-muted">{d.client?.brand_name || d.client?.full_name} ← {d.provider?.full_name} · {money(d.agreed_total, d.jobs?.currency)}</span>
               </span>
               <span className="rounded-full bg-line px-3 py-1 text-sm">{label(DEAL_STATUS, d.status)}</span>
             </Link>

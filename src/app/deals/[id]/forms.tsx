@@ -6,16 +6,18 @@ import { createClient } from "@/lib/supabase/client";
 import { shrinkImage } from "@/lib/shrink-image";
 import { leaveReview, logPayment, openDispute } from "@/app/deals/actions";
 import { buttonClass, ErrorNote, Field, inputClass } from "@/components/ui";
+import { currencyName } from "@/lib/constants";
 
 // Client logs a payment: uploads the receipt privately, then submits the details.
 export function PaymentForm({
-  dealId, userId, remaining, depositAmount, hasConfirmedDeposit,
+  dealId, userId, remaining, depositAmount, hasConfirmedDeposit, currency,
 }: {
   dealId: string;
   userId: string;
   remaining: number;
   depositAmount: number;
   hasConfirmedDeposit: boolean;
+  currency?: string;
 }) {
   const [state, action, pending] = useActionState(logPayment, undefined);
   const [receipt, setReceipt] = useState<{ path: string; preview: string } | null>(null);
@@ -55,7 +57,7 @@ export function PaymentForm({
             <option value="full">المبلغ كامل</option>
           </select>
         </Field>
-        <Field label="المبلغ (جنيه)">
+        <Field label={`المبلغ (${currencyName(currency)})`}>
           <input name="amount" type="number" min={1} max={remaining} defaultValue={suggestedAmount || ""} required className={inputClass} />
         </Field>
         <Field label="حوّلت بـ">

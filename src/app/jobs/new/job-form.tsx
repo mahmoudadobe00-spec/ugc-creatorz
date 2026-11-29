@@ -4,7 +4,7 @@
 import { useActionState, useState } from "react";
 import { createJob, updateJob } from "@/app/jobs/actions";
 import {
-  DIALECT_GROUPS, GOVERNORATES, JOB_NEED, NICHES, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE,
+  CURRENCIES, DIALECT_GROUPS, GOVERNORATES, JOB_NEED, NICHES, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE,
 } from "@/lib/constants";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
 import { ImagesUpload } from "@/components/images-upload";
@@ -130,11 +130,18 @@ export function JobForm({ userId, job }: { userId: string; job?: any }) {
             {Object.entries(TRANSPORT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </Field>
-        <div className="grid gap-5 sm:grid-cols-3">
-          <Field label="الميزانية من (جنيه)">
+        <div className="grid gap-5 sm:grid-cols-4">
+          <Field label="العملة" hint="العروض والدفعات بتبقى بيها.">
+            <select name="currency" defaultValue={j.currency ?? "EGP"} className={inputClass}>
+              {Object.entries(CURRENCIES).map(([code, c]) => (
+                <option key={code} value={code}>{c.name} ({c.short})</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="الميزانية من">
             <input name="budget_min" type="number" min={1} required defaultValue={j.budget_min} className={inputClass} />
           </Field>
-          <Field label="لحد (جنيه)">
+          <Field label="لحد">
             <input name="budget_max" type="number" min={1} required defaultValue={j.budget_max} className={inputClass} />
           </Field>
           <Field label="آخر معاد للتسليم">
