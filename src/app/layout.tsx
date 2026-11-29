@@ -6,6 +6,7 @@ import { MobileNav } from "@/components/mobile-nav";
 import { BetaNotice } from "@/components/beta-notice";
 import { Track } from "@/components/track";
 import { SignupPrompt } from "@/components/signup-prompt";
+import { LaunchNotice } from "@/components/launch-notice";
 
 const heading = Lalezar({
   variable: "--font-heading",
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MobileNav />
         <Track />
         <SignupPrompt />
+        <LaunchNotice />
       </body>
     </html>
   );

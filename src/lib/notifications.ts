@@ -45,6 +45,8 @@ export function describe(type: string, p: Payload): { text: string; href: string
       return { text: `اتقيّمت ${p.rating} من 5`, href: "/dashboard" };
     case "verification_verified":
       return { text: "حسابك اتوثّق!", href: "/profile/edit" };
+    case "launch_notice":
+      return { text: "رسالة مهمة: إحنا في مرحلة الانطلاق، اعرف إيه اللي جاي وإزاي حقك محفوظ", href: "/launch" };
     case "verification_rejected":
       return { text: "طلب التوثيق اترفض، ارفع صورة أوضح", href: "/profile/edit" };
     default:
