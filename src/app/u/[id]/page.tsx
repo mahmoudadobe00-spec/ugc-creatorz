@@ -10,6 +10,8 @@ import { platformOf, thumbnailOf } from "@/lib/media";
 import { inviteToJob } from "@/app/jobs/actions";
 import { signChildPhotos } from "@/lib/child-photos";
 import { ShareProfile } from "@/components/share-profile";
+import { Presence } from "@/components/presence";
+import { startConversation } from "@/app/messages/actions";
 
 const isWebUrl = (url: string | null | undefined): url is string => !!url && /^https?:\/\//i.test(url);
 
@@ -91,6 +93,10 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
     ? await supabase.from("profiles").select("role").eq("id", viewer.id).maybeSingle()
     : { data: null };
   const viewerIsClient = viewerProfile?.role === "client" || viewerProfile?.role === "admin";
+  // Chat offers are between a client and a creator or photographer.
+  const canOffer =
+    (viewerProfile?.role === "client" && isProvider) ||
+    (profile.role === "client" && (viewerProfile?.role === "creator" || viewerProfile?.role === "photographer"));
   const [{ data: openJobs }, { data: invites }] = viewerIsClient && isProvider && viewer
     ? await Promise.all([
         supabase.from("jobs").select("id, title").eq("client_id", viewer.id).eq("status", "open").order("created_at", { ascending: false }),
@@ -134,9 +140,22 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
               {profile.governorate && ` · ${profile.governorate}`}
               {profile.area && `، ${profile.area}`}
             </p>
+            <Presence lastSeen={profile.last_seen_at} />
           </div>
           <div className="flex flex-wrap gap-2 pb-2">
             <ShareProfile path={`/u/${id}`} name={name} mine={isMe} />
+            {!isMe &&
+              (viewer ? (
+                <form action={startConversation} className="flex flex-wrap gap-2">
+                  <input type="hidden" name="other_id" value={id} />
+                  <button className="rounded-full border border-line px-5 py-3 font-bold hover:border-brand">💬 ابدأ محادثة</button>
+                  {canOffer && (
+                    <button name="offer" value="1" className="rounded-full bg-accent px-5 py-3 font-bold text-accent-ink">ابعت عرض</button>
+                  )}
+                </form>
+              ) : (
+                <Link href="/login" className="rounded-full border border-line px-5 py-3 font-bold hover:border-brand">💬 ابدأ محادثة</Link>
+              ))}
             {isMe ? (
               <Link href="/profile/edit" className="rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">عدّل بروفايلك</Link>
             ) : isProvider && viewerIsClient ? (

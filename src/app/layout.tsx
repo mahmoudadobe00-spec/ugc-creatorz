@@ -7,6 +7,7 @@ import { BetaNotice } from "@/components/beta-notice";
 import { Track } from "@/components/track";
 import { SignupPrompt } from "@/components/signup-prompt";
 import { LaunchNotice } from "@/components/launch-notice";
+import { Heartbeat } from "@/components/heartbeat";
 
 const heading = Lalezar({
   variable: "--font-heading",
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Track />
         <SignupPrompt />
         <LaunchNotice />
+        <Heartbeat />
       </body>
     </html>
   );

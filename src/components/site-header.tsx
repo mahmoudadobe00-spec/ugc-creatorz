@@ -33,6 +33,7 @@ export async function SiteHeader() {
           {user ? (
             <>
               <Bell key={unread ?? 0} userId={user.id} initialUnread={unread ?? 0} />
+              <Link href="/messages" className={navLink}>الرسايل</Link>
               <Link href={`/u/${user.id}`} className={navLink}>بروفايلي</Link>
               <Link href="/dashboard" className="hidden rounded-full bg-brand px-5 py-2.5 font-bold text-brand-ink md:inline">لوحتي</Link>
               <form action={logout}>

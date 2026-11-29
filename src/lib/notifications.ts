@@ -2,7 +2,7 @@
 
 import { money } from "@/lib/constants";
 
-type Payload = { job_id?: string; deal_id?: string; title?: string; total?: number; amount?: number; status?: string; rating?: number; currency?: string };
+type Payload = { conversation_id?: string; kind?: string; job_id?: string; deal_id?: string; title?: string; total?: number; amount?: number; status?: string; rating?: number; currency?: string };
 
 const DEAL_STATUS_TEXT: Record<string, string> = {
   in_progress: "بدأ الشغل في الصفقة",
@@ -45,6 +45,13 @@ export function describe(type: string, p: Payload): { text: string; href: string
       return { text: `اتقيّمت ${p.rating} من 5`, href: "/dashboard" };
     case "verification_verified":
       return { text: "حسابك اتوثّق!", href: "/profile/edit" };
+    case "dm": {
+      const href = `/messages/${p.conversation_id}`;
+      if (p.kind === "offer") return { text: "جالك عرض جديد في الرسايل", href };
+      if (p.kind === "accepted") return { text: "عرضك اتقبل واتعملت صفقة!", href };
+      if (p.kind === "declined") return { text: "عرضك في الرسايل اترفض", href };
+      return { text: "عندك رسالة جديدة", href };
+    }
     case "launch_notice":
       return { text: "رسالة مهمة: إحنا في مرحلة الانطلاق، اعرف إيه اللي جاي وإزاي حقك محفوظ", href: "/launch" };
     case "verification_rejected":

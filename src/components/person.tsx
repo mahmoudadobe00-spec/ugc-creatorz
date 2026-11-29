@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { money } from "@/lib/constants";
+import { isOnline } from "@/lib/presence";
 
 const isPhoto = (u: string | null | undefined): u is string => !!u && u.startsWith("https://");
 
@@ -40,6 +41,7 @@ export type CardPerson = {
   currency?: string | null;
   rating?: string | null;
   works?: number;
+  lastSeen?: string | null;
 };
 
 // The big photo card used on the home and browse pages.
@@ -56,6 +58,12 @@ export function PersonCard({ p }: { p: CardPerson }) {
           p.name.trim().charAt(0)
         )}
         {p.verified && <VerifiedBadge className="absolute right-3 top-3" />}
+        {isOnline(p.lastSeen) && (
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-xs font-bold text-white">
+            <span className="h-2 w-2 rounded-full bg-green-500" aria-hidden />
+            متصل الآن
+          </span>
+        )}
         {!!p.works && (
           <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-xs text-white">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
