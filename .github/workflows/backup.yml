@@ -1,0 +1,50 @@
+# Daily backup of the Supabase database (the free plan has no backups of its own).
+# The dump is kept as a private artifact of this run for 30 days; it is never committed to the repo,
+# because it holds users' emails and password hashes.
+#
+# Needs one repository secret, SUPABASE_DB_URL: the "Session pooler" connection string from
+# Supabase > Connect (GitHub runners have no IPv6, so the direct connection won't work).
+#
+# To restore, download the artifact and load roles.sql, schema.sql, then data.sql with psql.
+name: Database backup
+
+on:
+  schedule:
+    - cron: "0 1 * * *" # every day at 01:00 UTC (03:00 Cairo)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Dump roles, schema and data
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Add the SUPABASE_DB_URL secret (Session pooler connection string) first."
+            exit 1
+          fi
+          mkdir backup
+          supabase db dump --remote="$SUPABASE_DB_URL" -f backup/roles.sql --role-only
+          supabase db dump --remote="$SUPABASE_DB_URL" -f backup/schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" -f backup/data.sql --data-only --use-copy \
+            -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          # A dump with no rows means something went wrong, not an empty site.
+          grep -q "^COPY " backup/data.sql || { echo "::error::data.sql has no rows"; exit 1; }
+          ls -la backup
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: backup/
+          retention-days: 30
+          if-no-files-found: error
