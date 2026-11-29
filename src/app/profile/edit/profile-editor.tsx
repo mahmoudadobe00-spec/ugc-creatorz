@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Card, ErrorNote, inputClass } from "@/components/ui";
-import type { ProfileSuggestion } from "@/app/api/assistant/profile/route";
+import type { ProfileSuggestion } from "@/lib/profile-assistant";
 import { ProfileForm, type ProfileInitial } from "./profile-form";
 
 const has = <T,>(v: T | null | undefined): v is T => v !== null && v !== undefined && v !== "";
