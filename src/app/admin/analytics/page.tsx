@@ -64,6 +64,15 @@ function Kpi({ k, v, sub, accent }: { k: string; v: string; sub?: string; accent
   );
 }
 
+// Vercel's ISO 3166-2 region codes for Egypt's governorates.
+const EG_GOVERNORATES: Record<string, string> = {
+  C: "القاهرة", GZ: "الجيزة", ALX: "الإسكندرية", KB: "القليوبية", SHR: "الشرقية", DK: "الدقهلية",
+  GH: "الغربية", MNF: "المنوفية", BH: "البحيرة", KFS: "كفر الشيخ", DT: "دمياط", PTS: "بورسعيد",
+  IS: "الإسماعيلية", SUZ: "السويس", FYM: "الفيوم", BNS: "بني سويف", MN: "المنيا", AST: "أسيوط",
+  SHG: "سوهاج", KN: "قنا", LX: "الأقصر", ASN: "أسوان", BA: "البحر الأحمر", WAD: "الوادي الجديد",
+  MT: "مطروح", SIN: "شمال سيناء", JS: "جنوب سيناء",
+};
+
 function Bars({ title, rows, name = (k) => k, unit = "زائر" }: { title: string; rows: Row[]; name?: (k: string) => string; unit?: string }) {
   const max = Math.max(1, ...rows.map((r) => Number(r.n)));
   const total = rows.reduce((s, r) => s + Number(r.n), 0);
@@ -167,7 +176,11 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
 
   const { days: rawDays } = await searchParams;
   const days = RANGES.find((r) => String(r.days) === rawDays)?.days ?? 30;
-  const { data: raw, error } = await supabase.rpc("admin_analytics", { days });
+  const [{ data: raw, error }, { data: govRaw }] = await Promise.all([
+    supabase.rpc("admin_analytics", { days }),
+    supabase.rpc("admin_visits_by_governorate", { days }),
+  ]);
+  const governorates = ((govRaw as Row[] | null) ?? []).map((r) => ({ k: String(r.k), n: Number(r.n) }));
   const a = raw as Data | null;
   const list = (key: string) => ((a?.[key] as Row[] | undefined) ?? []).map((r) => ({ k: String(r.k), n: Number(r.n) }));
   const n = (key: string) => Number(a?.[key] ?? 0);
@@ -233,6 +246,8 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
               <Bars title="البلاد" rows={list("countries")} name={country} />
               <Bars title="المدن" rows={list("cities")} />
             </div>
+
+            <Bars title="زوار مصر حسب المحافظة" rows={governorates} name={(k) => EG_GOVERNORATES[k] ?? (k === "?" ? "مش معروف" : k)} />
 
             <div className="grid gap-6 md:grid-cols-3">
               <Bars title="الأجهزة" rows={list("devices")} name={(k) => label(DEVICES, k)} />
