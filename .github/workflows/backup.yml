@@ -20,8 +20,6 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
       # Artifacts of a public repo can be downloaded by others, so refuse to back up if this repo isn't private.
       - name: Make sure the repo is private
@@ -33,11 +31,14 @@ jobs:
             exit 1
           }
 
-      - uses: supabase/setup-cli@v1
+      # Actions are pinned to a commit so a changed tag can't run new code next to the database password.
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: 3.4.0
 
       - name: Dump roles, schema and data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           if [ -z "$SUPABASE_DB_URL" ]; then
             echo "::error::Add the SUPABASE_DB_URL secret (Session pooler connection string) first."
@@ -52,7 +53,7 @@ jobs:
           grep -q "^COPY " backup/data.sql || { echo "::error::data.sql has no rows"; exit 1; }
           ls -la backup
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: db-backup-${{ github.run_id }}
           path: backup/
