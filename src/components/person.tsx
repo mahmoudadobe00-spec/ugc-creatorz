@@ -87,12 +87,17 @@ export function PersonCard({ p }: { p: CardPerson }) {
             ))}
           </div>
         )}
-        <div className="mt-auto flex items-end justify-between border-t border-line pt-3">
-          <span className="text-xs text-muted">يبدأ من</span>
-          <span className="font-display text-2xl text-brand">
-            {p.startingPrice ? money(p.startingPrice, p.currency) : "حسب الطلب"}
-          </span>
-        </div>
+        {/* Brands have no prices: their cards end with a link to the profile instead. */}
+        {p.startingPrice === undefined ? (
+          <div className="mt-auto border-t border-line pt-3 text-sm font-bold text-brand">شوف البراند ←</div>
+        ) : (
+          <div className="mt-auto flex items-end justify-between border-t border-line pt-3">
+            <span className="text-xs text-muted">يبدأ من</span>
+            <span className="font-display text-2xl text-brand">
+              {p.startingPrice ? money(p.startingPrice, p.currency) : "حسب الطلب"}
+            </span>
+          </div>
+        )}
       </div>
     </Link>
   );
