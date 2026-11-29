@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { JobCard, JOB_CARD_SELECT } from "@/components/job-card";
-import { GOVERNORATES, JOB_NEED, NICHES } from "@/lib/constants";
+import { GOVERNORATES, JOB_NEED, NICHES, PAID, urgentCutoff } from "@/lib/constants";
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v ? v : undefined);
 const select = "rounded-full border border-line bg-surface px-4 py-3 outline-none focus:border-brand";
@@ -12,6 +12,9 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   const governorate = one(sp.governorate);
   const need = one(sp.need);
   const niche = one(sp.niche);
+  const paidOnly = one(sp.paid) === "1";
+  const urgentOnly = one(sp.urgent) === "1";
+  const monthlyOnly = one(sp.monthly) === "1";
 
   const supabase = await createClient();
   const {
@@ -25,6 +28,9 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   if (governorate) query = query.eq("governorate", governorate);
   if (need && need in JOB_NEED) query = query.eq("need", need);
   if (niche) query = query.eq("niche", niche);
+  if (paidOnly) query = query.in("compensation", PAID);
+  if (monthlyOnly) query = query.eq("collab_type", "monthly");
+  if (urgentOnly) query = query.lte("deadline", urgentCutoff());
   const { data } = await query;
   const jobs = data ?? [];
 
@@ -55,6 +61,19 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
             <option value="">كل المجالات</option>
             {NICHES.map((n) => <option key={n}>{n}</option>)}
           </select>
+          {[
+            { name: "paid", label: "مدفوع بس", on: paidOnly },
+            { name: "urgent", label: "عاجل", on: urgentOnly },
+            { name: "monthly", label: "تعاون شهري", on: monthlyOnly },
+          ].map((f) => (
+            <label
+              key={f.name}
+              className="flex cursor-pointer items-center rounded-full border border-line px-4 py-3 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:font-bold has-[:checked]:text-brand-ink"
+            >
+              <input type="checkbox" name={f.name} value="1" defaultChecked={f.on} className="sr-only" />
+              {f.label}
+            </label>
+          ))}
           <button className="mr-auto rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">بحث</button>
         </form>
 

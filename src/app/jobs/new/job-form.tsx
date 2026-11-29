@@ -4,7 +4,7 @@
 import { useActionState, useState } from "react";
 import { createJob, updateJob } from "@/app/jobs/actions";
 import {
-  CURRENCIES, DIALECT_GROUPS, GOVERNORATES, JOB_NEED, NICHES, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE,
+  COLLAB_TYPE, COMPENSATION, CURRENCIES, DIALECT_GROUPS, GOVERNORATES, PAID, JOB_NEED, NICHES, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE,
 } from "@/lib/constants";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
 import { ImagesUpload } from "@/components/images-upload";
@@ -19,9 +19,11 @@ function Check({ name, label, defaultChecked = false }: { name: string; label: s
 }
 
 // Used to post a new job, or to edit one when `job` is given.
-export function JobForm({ userId, job }: { userId: string; job?: any }) {
+export function JobForm({ userId, job, priceGuide }: { userId: string; job?: any; priceGuide?: string }) {
   const [state, action, pending] = useActionState(job ? updateJob : createJob, undefined);
   const [usage, setUsage] = useState<string>(job?.usage ?? "organic");
+  const [comp, setComp] = useState<string>(job?.compensation ?? "cash");
+  const paid = PAID.includes(comp);
   const today = new Date().toISOString().slice(0, 10);
   const j = job ?? {};
 
@@ -130,6 +132,28 @@ export function JobForm({ userId, job }: { userId: string; job?: any }) {
             {Object.entries(TRANSPORT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="المقابل" hint="الكريتورز بيحبوا يعرفوا من الأول.">
+            <select name="compensation" value={comp} onChange={(e) => { setComp(e.target.value); if (!PAID.includes(e.target.value)) setUsage("organic"); }} className={inputClass}>
+              {Object.entries(COMPENSATION).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </Field>
+          <Field label="نوع التعاون">
+            <select name="collab_type" defaultValue={j.collab_type ?? "one_time"} className={inputClass}>
+              {Object.entries(COLLAB_TYPE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </Field>
+        </div>
+        {!paid && (
+          <p className="rounded-2xl border border-accent/50 bg-accent/10 p-3 text-sm leading-7">
+            الطلبات من غير فلوس بتتعرض بعلامة واضحة، وحقوق الاستخدام بتبقى نشر عادي بس (من غير إعلانات ممولة). اكتب تحت القيمة التقريبية للمنتج أو الخدمة.
+          </p>
+        )}
+        {priceGuide && paid && (
+          <p className="rounded-2xl border border-line p-3 text-sm leading-7 text-muted">
+            <b className="text-ink">دليل أسعار:</b> {priceGuide}
+          </p>
+        )}
         <div className="grid gap-5 sm:grid-cols-4">
           <Field label="العملة" hint="العروض والدفعات بتبقى بيها.">
             <select name="currency" defaultValue={j.currency ?? "EGP"} className={inputClass}>
@@ -138,7 +162,7 @@ export function JobForm({ userId, job }: { userId: string; job?: any }) {
               ))}
             </select>
           </Field>
-          <Field label="الميزانية من">
+          <Field label={paid ? "الميزانية من" : "القيمة التقريبية من"}>
             <input name="budget_min" type="number" min={1} required defaultValue={j.budget_min} className={inputClass} />
           </Field>
           <Field label="لحد">
@@ -155,7 +179,9 @@ export function JobForm({ userId, job }: { userId: string; job?: any }) {
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="الفيديو هيتنشر إزاي؟" hint="الإعلانات الممولة سعرها أعلى.">
             <select name="usage" value={usage} onChange={(e) => setUsage(e.target.value)} className={inputClass}>
-              {Object.entries(USAGE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {Object.entries(USAGE).map(([v, l]) => (
+                <option key={v} value={v} disabled={v === "paid_ads" && !paid}>{l}</option>
+              ))}
             </select>
           </Field>
           {usage === "paid_ads" && (

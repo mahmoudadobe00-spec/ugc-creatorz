@@ -5,8 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Card } from "@/components/ui";
 import {
-  JOB_NEED, OFFER_STATUS, PRODUCT_DELIVERY, ROLES, SHOOT_LOCATION, TRANSPORT, USAGE, label, money, moneyRange,
+  COLLAB_TYPE, COMPENSATION, JOB_NEED, OFFER_STATUS, PAID, PRODUCT_DELIVERY, ROLES, SHOOT_LOCATION, TRANSPORT, USAGE, label, money, moneyRange,
 } from "@/lib/constants";
+import { JobBadges } from "@/components/job-card";
 import { decideOffer, deleteJob, setJobStatus, withdrawOffer } from "@/app/jobs/actions";
 import { OfferForm } from "./offer-form";
 
@@ -99,7 +100,13 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
                 {job.status === "open" ? "مفتوح" : "مقفول"}
               </span>
             </div>
-            <p className="mt-2 font-display text-3xl text-brand">{moneyRange(job.budget_min, job.budget_max, job.currency)}</p>
+            <div className="mt-3 flex flex-wrap gap-2"><JobBadges j={job} /></div>
+            <p className="mt-2 font-display text-3xl text-brand">
+              {PAID.includes(job.compensation) ? moneyRange(job.budget_min, job.budget_max, job.currency) : `${label(COMPENSATION, job.compensation)} · قيمة ~${moneyRange(job.budget_min, job.budget_max, job.currency)}`}
+            </p>
+            {!PAID.includes(job.compensation) && (
+              <p className="mt-2 text-sm text-muted">الطلب ده من غير فلوس، وحقوق الاستخدام نشر عادي بس (من غير إعلانات ممولة).</p>
+            )}
             {job.description && <p className="mt-4 whitespace-pre-line text-lg leading-8">{job.description}</p>}
             {refs.length > 0 && (
               <div className="mt-4 space-y-2">
@@ -115,6 +122,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             )}
             <div className="mt-4">
               <Info k="محتاج" v={label(JOB_NEED, job.need)} />
+              <Info k="المقابل" v={label(COMPENSATION, job.compensation)} />
+              <Info k="نوع التعاون" v={label(COLLAB_TYPE, job.collab_type)} />
               <Info k="المنتج" v={job.product} />
               <Info k="استلام المنتج" v={job.product_delivery && `${label(PRODUCT_DELIVERY, job.product_delivery)}${job.product_returned ? "، وهيرجع بعد التصوير" : ""}`} />
               <Info k="المطلوب تسليمه" v={job.deliverables} />

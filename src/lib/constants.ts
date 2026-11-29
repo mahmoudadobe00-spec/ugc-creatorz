@@ -39,7 +39,7 @@ export const DIALECT_GROUPS: { label: string; items: string[] }[] = [
   { label: "أخرى", items: ["لغة الإشارة"] },
 ];
 export const DIALECTS = DIALECT_GROUPS.flatMap((g) => g.items);
-export const LOOK_TAGS = ["محجبة", "غير محجبة", "ملتحي", "كاجوال", "رسمي", "رياضي", "شعر طويل", "شعر قصير"];
+export const LOOK_TAGS = ["محجبة", "مختمرة", "منتقبة", "غير محجبة", "ملتحي", "كاجوال", "رسمي", "رياضي", "شعر طويل", "شعر قصير"];
 export const PHOTO_SERVICES = ["تصوير فيديو", "تصوير منتجات", "مونتاج", "تلوين", "تصوير بالموبايل"];
 
 export const JOB_NEED = { creator: "صانع محتوى", photographer: "مصور", both: "صانع محتوى ومصور" } as const;
@@ -67,6 +67,23 @@ export const DEAL_STATUS = {
   cancelled: "ملغي",
   disputed: "فيه بلاغ",
 } as const;
+
+// What the creator gets for the job.
+export const COMPENSATION = {
+  cash: "فلوس",
+  cash_gift: "فلوس + المنتج",
+  gift: "جيفت (المنتج بس)",
+  service: "خدمة مجانية",
+} as const;
+export const PAID = ["cash", "cash_gift"];
+
+export const COLLAB_TYPE = { one_time: "مرة واحدة", monthly: "تعاون شهري مستمر" } as const;
+
+// A job is urgent when its deadline is 3 days away or less.
+export const daysUntil = (date: string) => Math.ceil((Date.parse(date) - Date.now()) / 864e5);
+export const isUrgent = (date: string) => daysUntil(date) <= 3;
+// The latest deadline that still counts as urgent, as YYYY-MM-DD.
+export const urgentCutoff = () => new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
 
 // Currencies a price can be set in. EGP is the default everywhere.
 export const CURRENCIES = {

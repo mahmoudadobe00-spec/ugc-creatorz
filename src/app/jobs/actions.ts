@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { CURRENCIES, GOVERNORATES, JOB_NEED, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE } from "@/lib/constants";
+import { COLLAB_TYPE, COMPENSATION, CURRENCIES, GOVERNORATES, JOB_NEED, PAID, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE } from "@/lib/constants";
 import type { FormState } from "@/app/auth/actions";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -33,7 +33,10 @@ function parseJob(form: FormData, userId: string, keepImages: string[] = []): { 
   const budgetMin = num(form, "budget_min");
   const budgetMax = num(form, "budget_max");
   const deadline = text(form, "deadline");
-  const usage = oneOf(USAGE, text(form, "usage")) ?? "organic";
+  const compensation = oneOf(COMPENSATION, text(form, "compensation")) ?? "cash";
+  const collabType = oneOf(COLLAB_TYPE, text(form, "collab_type")) ?? "one_time";
+  // Gift or free-service jobs only get organic posting rights.
+  const usage = PAID.includes(compensation) ? oneOf(USAGE, text(form, "usage")) ?? "organic" : "organic";
 
   if (!title || !product || !deliverables) return { error: "اكتب العنوان والمنتج والمطلوب تسليمه." };
   if (!need || !location) return { error: "اختار نوع المطلوب ومكان التصوير." };
@@ -78,6 +81,8 @@ function parseJob(form: FormData, userId: string, keepImages: string[] = []): { 
       images,
       description: text(form, "description"),
       reference_links: referenceLinks,
+      compensation,
+      collab_type: collabType,
       currency: (() => {
         const c = text(form, "currency");
         return c && c in CURRENCIES ? c : "EGP";
