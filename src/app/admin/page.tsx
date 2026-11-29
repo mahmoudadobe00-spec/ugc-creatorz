@@ -78,7 +78,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-5 pb-16">
-        <h1 className="text-5xl">لوحة الإدارة</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-5xl">لوحة الإدارة</h1>
+          <Link href="/admin/analytics" className="rounded-full bg-brand px-5 py-2.5 font-bold text-brand-ink">التحليلات والزيارات ←</Link>
+        </div>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
           <Stat k="صناع محتوى" v={creators.count ?? 0} />

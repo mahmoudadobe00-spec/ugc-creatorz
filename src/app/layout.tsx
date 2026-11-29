@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { MobileNav } from "@/components/mobile-nav";
 import { BetaNotice } from "@/components/beta-notice";
+import { Track } from "@/components/track";
 
 const heading = Lalezar({
   variable: "--font-heading",
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <BetaNotice />
         {children}
         <MobileNav />
+        <Track />
       </body>
     </html>
   );
