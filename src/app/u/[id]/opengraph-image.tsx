@@ -2,6 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { createClient } from "@/lib/supabase/server";
 import { currencyName } from "@/lib/constants";
 
@@ -26,7 +27,7 @@ function Rtl({ text, gap = 12 }: { text: string; gap?: number }) {
 const ROLE_TEXT: Record<string, string> = { creator: "صانع محتوى", photographer: "مصور", client: "براند", guardian: "ولي أمر" };
 const VIOLET = "#7b61ff";
 
-// The image renderer can't read WebP, so the photo is only used when it's PNG or JPEG from our storage.
+// The profile photo from our own storage, as a small PNG: the image renderer can't read WebP.
 async function photo(url: string | null) {
   if (!url) return null;
   try {
@@ -34,9 +35,9 @@ async function photo(url: string | null) {
     const u = new URL(url);
     if (u.protocol !== "https:" || u.hostname !== new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname) return null;
     const res = await fetch(u, { redirect: "error" });
-    const type = res.headers.get("content-type") ?? "";
-    if (!res.ok || !/image\/(png|jpe?g)/.test(type)) return null;
-    return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
+    if (!res.ok || !(res.headers.get("content-type") ?? "").startsWith("image/")) return null;
+    const png = await sharp(Buffer.from(await res.arrayBuffer())).resize(330, 330, { fit: "cover" }).png().toBuffer();
+    return `data:image/png;base64,${png.toString("base64")}`;
   } catch {
     return null;
   }
