@@ -12,6 +12,7 @@ export const contentType = "image/png";
 export const alt = "بروفايل على UGC Creatorz";
 
 const LIME = "#c6f432";
+const MAX_PHOTO = 5 * 1024 * 1024;
 
 // The renderer lays words out left to right, so Arabic lines are built word by word from the right.
 function Rtl({ text, gap = 12 }: { text: string; gap?: number }) {
@@ -34,9 +35,14 @@ async function photo(url: string | null) {
     // Only our own storage: the column can be edited directly, so never fetch an arbitrary address.
     const u = new URL(url);
     if (u.protocol !== "https:" || u.hostname !== new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname) return null;
+    if (!u.pathname.startsWith("/storage/v1/object/public/media/")) return null;
     const res = await fetch(u, { redirect: "error" });
-    if (!res.ok || !(res.headers.get("content-type") ?? "").startsWith("image/")) return null;
-    const png = await sharp(Buffer.from(await res.arrayBuffer())).resize(330, 330, { fit: "cover" }).png().toBuffer();
+    // Plain photos only (no SVG), at most 5 MB, and a pixel cap so a crafted file can't eat the memory.
+    if (!res.ok || !/^image\/(png|jpeg|webp)$/.test(res.headers.get("content-type") ?? "")) return null;
+    if (Number(res.headers.get("content-length") ?? 0) > MAX_PHOTO) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > MAX_PHOTO) return null;
+    const png = await sharp(buf, { limitInputPixels: 4096 * 4096, failOn: "error" }).resize(330, 330, { fit: "cover" }).png().toBuffer();
     return `data:image/png;base64,${png.toString("base64")}`;
   } catch {
     return null;
