@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Avatar } from "@/components/person";
 import { Card } from "@/components/ui";
@@ -11,9 +11,7 @@ import { signChildPhotos } from "@/lib/child-photos";
 
 export default async function ChildrenPage({ searchParams }: PageProps<"/children">) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect("/login");
   const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (me?.role !== "guardian") redirect("/dashboard");

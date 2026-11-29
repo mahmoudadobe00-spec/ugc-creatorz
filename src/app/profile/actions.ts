@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { CURRENCIES, GOVERNORATES, TRANSPORT } from "@/lib/constants";
 
 const oneCurrency = (v: string | null) => (v && v in CURRENCIES ? v : "EGP");
@@ -22,9 +22,7 @@ const lines = (f: FormData, k: string) =>
 
 export async function requestVerification(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect("/login");
   const path = String(form.get("id_path") ?? "");
   if (!path.startsWith(`${user.id}/`)) return { error: "ارفع صورة البطاقة الأول." };
@@ -39,9 +37,7 @@ export async function requestVerification(_: FormState, form: FormData): Promise
 
 export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect("/login");
 
   const { data: profile } = await supabase.from("profiles").select("role, avatar_url, cover_url").eq("id", user.id).single();

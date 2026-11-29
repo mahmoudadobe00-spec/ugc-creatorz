@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Refreshes the Supabase session cookie on every request.
+// Refreshes the Supabase session cookie on every request. getClaims renews an expired token and
+// checks the signature with the project's public key, without a round trip to the Auth server.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -22,7 +23,7 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getUser();
+  await supabase.auth.getClaims();
   return response;
 }
 

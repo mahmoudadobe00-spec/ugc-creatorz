@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Card } from "@/components/ui";
 import { COMPENSATION, DEAL_STATUS, ROLES, currencyName, label } from "@/lib/constants";
@@ -167,9 +167,7 @@ function Funnel({ steps }: { steps: { k: string; n: number }[] }) {
 
 export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/analytics">) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect("/login");
   const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (me?.role !== "admin") redirect("/");

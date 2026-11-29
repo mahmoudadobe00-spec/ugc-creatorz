@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { logout } from "@/app/auth/actions";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Bell } from "@/components/bell";
@@ -8,9 +8,7 @@ const navLink = "hidden px-3 py-2 text-muted hover:text-ink md:inline";
 
 export async function SiteHeader() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
 
   const [{ data: me }, { count: unread }] = user
     ? await Promise.all([

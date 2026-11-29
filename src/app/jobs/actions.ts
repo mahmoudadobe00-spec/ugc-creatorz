@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { COLLAB_TYPE, COMPENSATION, CURRENCIES, GOVERNORATES, JOB_NEED, PAID, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE } from "@/lib/constants";
 import type { FormState } from "@/app/auth/actions";
 
@@ -15,9 +15,7 @@ const oneOf = <T extends Record<string, string>>(map: T, v: string | null) => (v
 
 async function requireUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect("/login");
   return { supabase, user };
 }

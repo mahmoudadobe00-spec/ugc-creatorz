@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { JobForm } from "@/app/jobs/new/job-form";
 import { priceGuide } from "@/lib/price-guide";
@@ -7,9 +7,7 @@ import { priceGuide } from "@/lib/price-guide";
 export default async function EditJobPage({ params }: PageProps<"/jobs/[id]/edit">) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect("/login");
 
   const { data: job } = await supabase.from("jobs").select("*").eq("id", id).maybeSingle();

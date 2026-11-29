@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { Avatar, PersonCard, VerifiedBadge } from "@/components/person";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { loadPeopleCards } from "@/lib/people";
 import { money, moneyRange } from "@/lib/constants";
 import { JobCard, JOB_CARD_SELECT } from "@/components/job-card";
@@ -17,8 +17,8 @@ const steps = [
 
 export default async function Home() {
   const supabase = await createClient();
-  const [{ data: { user } }, creators, { data: jobsData }] = await Promise.all([
-    supabase.auth.getUser(),
+  const [user, creators, { data: jobsData }] = await Promise.all([
+    currentUser(),
     loadPeopleCards(supabase, { role: "creator", verifiedOnly: false, limit: 24 }),
     supabase
       .from("jobs")

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { JobCard, JOB_CARD_SELECT } from "@/components/job-card";
 import { EmptyState } from "@/components/empty-state";
@@ -18,9 +18,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   const monthlyOnly = one(sp.monthly) === "1";
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   const { data: me } = user
     ? await supabase.from("profiles").select("role").eq("id", user.id).single()
     : { data: null };

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { ROLES } from "@/lib/constants";
 import type { ProfileInitial } from "./profile-form";
@@ -9,9 +9,7 @@ import { VerifyBox } from "../verify";
 
 export default async function EditProfilePage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect("/login");
 
   const [{ data: profile }, { data: priv }, { data: creator }, { data: photographer }, { data: portfolio }] =

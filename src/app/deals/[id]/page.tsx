@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Avatar } from "@/components/person";
 import { Card, inputClass } from "@/components/ui";
@@ -30,9 +30,7 @@ function StatusButton({ dealId, status, children, tone = "brand" }: { dealId: st
 export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect("/login");
 
   const { data: deal } = await supabase

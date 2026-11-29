@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Avatar, Star, VerifiedBadge } from "@/components/person";
 import { ROLES, TRANSPORT, label, money } from "@/lib/constants";
@@ -60,7 +60,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
   if (!profile || profile.role === "admin") notFound();
 
-  const [{ data: creator }, { data: photographer }, { data: portfolio }, { data: reviews }, { data: deals }, { data: me }] =
+  const [{ data: creator }, { data: photographer }, { data: portfolio }, { data: reviews }, { data: deals }, viewer] =
     await Promise.all([
       supabase.from("creator_details").select("*").eq("profile_id", id).maybeSingle(),
       supabase.from("photographer_details").select("*").eq("profile_id", id).maybeSingle(),
@@ -71,14 +71,14 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
         .eq("reviewee_id", id)
         .order("created_at", { ascending: false }),
       supabase.from("deals").select("id").eq("status", "completed").or(`client_id.eq.${id},provider_id.eq.${id}`),
-      supabase.auth.getUser(),
+      currentUser(),
     ]);
 
   const works = await Promise.all(
     (portfolio ?? []).filter((p) => isWebUrl(p.url)).map(async (p) => ({ ...p, platform: platformOf(p.url), thumb: await thumbnailOf(p.url) })),
   );
 
-  const isMe = me.user?.id === id;
+  const isMe = viewer?.id === id;
   const ratingCount = reviews?.length ?? 0;
   const rating = ratingCount ? (reviews!.reduce((s, r) => s + r.rating, 0) / ratingCount).toFixed(1) : null;
   const age = creator?.birth_year ? new Date().getFullYear() - creator.birth_year : null;
@@ -87,7 +87,6 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
   const isFemale = creator?.gender === "female";
 
   // A client viewing a creator can invite them to one of their open jobs.
-  const viewer = me.user;
   const { data: viewerProfile } = viewer
     ? await supabase.from("profiles").select("role").eq("id", viewer.id).maybeSingle()
     : { data: null };

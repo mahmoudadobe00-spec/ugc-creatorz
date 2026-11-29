@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Card } from "@/components/ui";
 import { DEAL_STATUS, OFFER_STATUS, ROLES, label, money } from "@/lib/constants";
@@ -13,9 +13,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect("/login");
 
   const { data: me } = await supabase.from("profiles").select("*").eq("id", user.id).single();
