@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { ROLES } from "@/lib/constants";
-import { ProfileForm, type ProfileInitial } from "./profile-form";
+import type { ProfileInitial } from "./profile-form";
+import { ProfileEditor } from "./profile-editor";
 import { VerifyBox } from "../verify";
 
 export default async function EditProfilePage() {
@@ -60,7 +61,7 @@ export default async function EditProfilePage() {
         <div className="mb-6">
           <VerifyBox userId={user.id} status={profile.verification} />
         </div>
-        <ProfileForm initial={initial} />
+        <ProfileEditor initial={initial} />
       </main>
     </>
   );

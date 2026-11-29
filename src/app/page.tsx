@@ -16,8 +16,9 @@ const steps = [
 
 export default async function Home() {
   const supabase = await createClient();
-  const [featured, { data: jobsData }] = await Promise.all([
-    loadPeopleCards(supabase, { role: "creator", verifiedOnly: false, limit: 4 }),
+  const [{ data: { user } }, creators, { data: jobsData }] = await Promise.all([
+    supabase.auth.getUser(),
+    loadPeopleCards(supabase, { role: "creator", verifiedOnly: false, limit: 24 }),
     supabase
       .from("jobs")
       .select(JOB_CARD_SELECT)
@@ -25,6 +26,11 @@ export default async function Home() {
       .order("created_at", { ascending: false })
       .limit(3),
   ]);
+  // Featured: verified first, then whoever uploaded the most work, then the best rated.
+  const featured = [...creators]
+    .sort((a, b) => Number(b.verified) - Number(a.verified) || (b.works ?? 0) - (a.works ?? 0) || Number(b.rating ?? 0) - Number(a.rating ?? 0))
+    .slice(0, 4);
+  const uploadHref = user ? "/profile/edit" : "/signup?role=creator";
   const jobs = (jobsData ?? []) as any[];
   const hero = featured[0];
 
@@ -75,6 +81,22 @@ export default async function Home() {
             <span className="font-display text-5xl text-brand">27</span>
             <span className="mr-3 text-muted">محافظة، من إسكندرية لأسوان</span>
           </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pb-12">
+        <div className="flex flex-col items-start gap-5 rounded-[2rem] border-2 border-dashed border-brand/60 bg-brand/5 p-6 md:flex-row md:items-center md:p-8">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-brand text-3xl text-brand-ink" aria-hidden>↑</span>
+          <div className="flex-1 space-y-1">
+            <h2 className="text-3xl md:text-4xl">ارفع شغلك</h2>
+            <p className="leading-7 text-muted">
+              صانع محتوى أو مصور؟ حط أعمالك في بروفايلك عشان تظهر ضمن المميزين وتوصلك عروض أكتر.
+              وعندنا مساعد ذكي يملالك بياناتك من الـ CV في ثواني.
+            </p>
+          </div>
+          <Link href={uploadHref} className="rounded-full bg-brand px-7 py-4 text-lg font-bold text-brand-ink hover:brightness-110">
+            {user ? "ارفع أعمالك" : "ابدأ مجانًا"}
+          </Link>
         </div>
       </section>
 
