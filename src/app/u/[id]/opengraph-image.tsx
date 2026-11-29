@@ -1,0 +1,135 @@
+/* eslint-disable @next/next/no-img-element */
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { ImageResponse } from "next/og";
+import { createClient } from "@/lib/supabase/server";
+import { currencyName } from "@/lib/constants";
+
+// The card shown when someone shares a profile link on WhatsApp, Facebook, etc.
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
+export const alt = "بروفايل على UGC Creatorz";
+
+const LIME = "#c6f432";
+
+// The renderer lays words out left to right, so Arabic lines are built word by word from the right.
+function Rtl({ text, gap = 12 }: { text: string; gap?: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "flex-start", columnGap: gap }}>
+      {text.split(/\s+/).filter(Boolean).map((w, i) => (
+        <span key={i}>{w}</span>
+      ))}
+    </div>
+  );
+}
+
+const ROLE_TEXT: Record<string, string> = { creator: "صانع محتوى", photographer: "مصور", client: "براند", guardian: "ولي أمر" };
+const VIOLET = "#7b61ff";
+
+// The image renderer can't read WebP, so the photo is only used when it's PNG or JPEG.
+async function photo(url: string | null) {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  try {
+    const res = await fetch(url);
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || !/image\/(png|jpe?g)/.test(type)) return null;
+    return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+export default async function ProfileImage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const [{ data: p }, { count: works }, font] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("role, full_name, brand_name, avatar_url, governorate, verification, starting_price, price_currency, creator_details(niches), photographer_details(services)")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase.from("portfolio_items").select("id", { count: "exact", head: true }).eq("owner_id", id).is("child_id", null),
+    readFile(join(process.cwd(), "src/assets/Lalezar-Regular.ttf")),
+  ]);
+
+  const name = p?.brand_name || p?.full_name || "UGC Creatorz";
+  const isProvider = p?.role === "creator" || p?.role === "photographer";
+  const pick = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v);
+  const tags: string[] = (pick(p?.creator_details)?.niches ?? pick(p?.photographer_details)?.services ?? []).slice(0, 3);
+  const avatar = await photo(p?.avatar_url ?? null);
+  const pill = (text: string, bg: string, color: string) => (
+    <div style={{ display: "flex", background: bg, color, padding: "10px 26px", borderRadius: 999, fontSize: 30 }}>
+      <Rtl text={text} gap={9} />
+    </div>
+  );
+
+  return new ImageResponse(
+    (
+      <div
+        dir="rtl"
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          background: "#0e0e0e",
+          color: "#f5f5f0",
+          fontFamily: "Lalezar",
+          padding: 64,
+          position: "relative",
+        }}
+      >
+        <div style={{ position: "absolute", left: -120, top: -160, width: 460, height: 460, borderRadius: 999, background: VIOLET, display: "flex" }} />
+        <div style={{ position: "absolute", right: -110, bottom: -190, width: 300, height: 300, borderRadius: 999, background: LIME, display: "flex" }} />
+
+        <div style={{ display: "flex", flexDirection: "row-reverse", alignItems: "center", gap: 56, width: "100%" }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", flex: 1, gap: 18 }}>
+            <div style={{ display: "flex", flexDirection: "row-reverse", gap: 14 }}>
+              {p?.role && ROLE_TEXT[p.role] && pill(ROLE_TEXT[p.role], "#1a1a1a", "#f5f5f0")}
+              {p?.verification === "verified" && pill("موثّق", LIME, "#0e0e0e")}
+            </div>
+            <div style={{ display: "flex", fontSize: name.length > 18 ? 76 : 96, lineHeight: 1.1 }}>
+              <Rtl text={name} gap={name.length > 18 ? 20 : 26} />
+            </div>
+            {tags.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "row-reverse", gap: 12, fontSize: 30, color: "#b9b9b0" }}>
+                {tags.map((t) => (
+                  <div key={t} style={{ display: "flex", border: "2px solid #2a2a2a", borderRadius: 999, padding: "6px 20px" }}>
+                    <Rtl text={t} gap={8} />
+                  </div>
+                ))}
+              </div>
+            )}
+            <div style={{ display: "flex", flexDirection: "row-reverse", gap: 14, marginTop: 10 }}>
+              {p?.governorate && pill(p.governorate, "#1a1a1a", "#f5f5f0")}
+              {isProvider && (works ?? 0) > 0 && pill(`${works} ${works === 1 ? "عمل" : "أعمال"}`, "#1a1a1a", "#f5f5f0")}
+              {isProvider && p?.starting_price && pill(`يبدأ من ${Number(p.starting_price).toLocaleString("en-US")} ${currencyName(p.price_currency)}`, VIOLET, "#ffffff")}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              width: 330,
+              height: 330,
+              borderRadius: 999,
+              border: `10px solid ${LIME}`,
+              background: "#1a1a1a",
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "hidden",
+              fontSize: 170,
+              color: LIME,
+            }}
+          >
+            {avatar ? <img src={avatar} alt="" width={330} height={330} style={{ objectFit: "cover" }} /> : name.trim().charAt(0)}
+          </div>
+        </div>
+
+        <div style={{ position: "absolute", left: 64, bottom: 44, display: "flex", fontSize: 40 }}>
+          UGC&nbsp;<span style={{ color: LIME }}>CREATORZ</span>
+        </div>
+      </div>
+    ),
+    { ...size, fonts: [{ name: "Lalezar", data: font, style: "normal", weight: 400 }] },
+  );
+}

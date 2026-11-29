@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { JobCard, JOB_CARD_SELECT } from "@/components/job-card";
+import { EmptyState } from "@/components/empty-state";
 import { GOVERNORATES, JOB_NEED, NICHES, PAID, urgentCutoff } from "@/lib/constants";
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v ? v : undefined);
@@ -81,7 +82,18 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
         <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {jobs.map((j) => <JobCard key={j.id} j={j} />)}
         </div>
-        {jobs.length === 0 && <p className="mt-10 text-center text-muted">مفيش طلبات مفتوحة بالفلاتر دي.</p>}
+        {jobs.length === 0 &&
+          (governorate || need || niche || paidOnly || urgentOnly || monthlyOnly ? (
+            <EmptyState className="mt-10" title="مفيش طلبات بالفلاتر دي" text="جرّب تشيل فلتر أو اتنين، أو ارجع بعد شوية: طلبات جديدة بتنزل كل يوم." href="/jobs" cta="شيل الفلاتر" />
+          ) : (
+            <EmptyState
+              className="mt-10"
+              title="كن أول براند ينشر طلب"
+              text="إحنا لسه بادئين، وأول الطلبات هتاخد كل انتباه صناع المحتوى والمصورين. النشر ببلاش و0% عمولة."
+              href={user ? "/jobs/new" : "/signup?role=client"}
+              cta="انشر طلبك"
+            />
+          ))}
       </main>
     </>
   );

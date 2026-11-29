@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { ROLES, TRANSPORT, label, money } from "@/lib/constants";
 import { platformOf, thumbnailOf } from "@/lib/media";
 import { inviteToJob } from "@/app/jobs/actions";
 import { signChildPhotos } from "@/lib/child-photos";
+import { ShareProfile } from "@/components/share-profile";
 
 const isWebUrl = (url: string | null | undefined): url is string => !!url && /^https?:\/\//i.test(url);
 
@@ -38,6 +40,17 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
       <b className="text-left">{v}</b>
     </div>
   );
+}
+
+export async function generateMetadata({ params }: PageProps<"/u/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data: p } = await supabase.from("profiles").select("role, full_name, brand_name, bio, governorate").eq("id", id).maybeSingle();
+  if (!p || p.role === "admin") return {};
+  const name = p.brand_name || p.full_name;
+  const title = `${name} · ${label(ROLES, p.role)}${p.governorate ? ` في ${p.governorate}` : ""}`;
+  const description = p.bio?.slice(0, 160) || `شوف أعمال ${name} وأسعاره على UGC Creatorz، منصة صناع المحتوى والمصورين في مصر.`;
+  return { title: `${title} | UGC Creatorz`, description, openGraph: { title, description, type: "profile" } };
 }
 
 export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">) {
@@ -123,7 +136,8 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
               {profile.area && `، ${profile.area}`}
             </p>
           </div>
-          <div className="flex gap-2 pb-2">
+          <div className="flex flex-wrap gap-2 pb-2">
+            <ShareProfile path={`/u/${id}`} name={name} mine={isMe} />
             {isMe ? (
               <Link href="/profile/edit" className="rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">عدّل بروفايلك</Link>
             ) : isProvider && viewerIsClient ? (

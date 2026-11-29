@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadPeopleCards } from "@/lib/people";
 import { money, moneyRange } from "@/lib/constants";
 import { JobCard, JOB_CARD_SELECT } from "@/components/job-card";
+import { EmptyState } from "@/components/empty-state";
 
 const steps = [
   { title: "انشر طلبك", text: "المنتج والمواصفات والميزانية ومعاد التسليم." },
@@ -53,6 +54,10 @@ export default async function Home() {
             <Link href="/signup?role=client" className="rounded-full bg-brand px-7 py-4 text-lg font-bold text-brand-ink hover:brightness-110">انشر طلبك</Link>
             <Link href="/signup?role=creator" className="rounded-full border border-ink/20 px-7 py-4 text-lg font-bold hover:border-brand">أنا صانع محتوى</Link>
           </div>
+          <p className="max-w-lg rounded-2xl border border-line bg-card px-4 py-3 text-sm leading-6 text-muted">
+            <b className="text-ink">ببلاش؟ فين الفخ؟</b> مفيش. الموقع مش بيمسك فلوسك ولا بياخد نسبة منها: الدفع بينك وبين الطرف التاني على طول،
+            والموقع بيسجّل الاتفاق والدفعات عشان حق الطرفين.
+          </p>
         </div>
 
         <div className="relative grid grid-cols-2 gap-4">
@@ -109,9 +114,18 @@ export default async function Home() {
             </div>
             <Link href="/people" className="font-bold text-brand">شوف الكل ←</Link>
           </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {featured.map((p) => <PersonCard key={p.id} p={p} />)}
-          </div>
+          {featured.length ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {featured.map((p) => <PersonCard key={p.id} p={p} />)}
+            </div>
+          ) : (
+            <EmptyState
+              title="المكان ده مستنيك"
+              text="لسه بادئين، وأول صناع المحتوى اللي يكمّلوا بروفايلهم ويرفعوا شغلهم هيظهروا هنا قدام كل البراندات."
+              href={uploadHref}
+              cta="ارفع شغلك وخليك منهم"
+            />
+          )}
         </div>
       </section>
 
@@ -123,10 +137,18 @@ export default async function Home() {
           </div>
           <Link href="/jobs" className="font-bold text-brand">كل الطلبات ←</Link>
         </div>
-        <div className="grid gap-5 md:grid-cols-3">
-          {jobs.map((j) => <JobCard key={j.id} j={j} />)}
-          {jobs.length === 0 && <p className="text-muted">مفيش طلبات مفتوحة دلوقتي.</p>}
-        </div>
+        {jobs.length ? (
+          <div className="grid gap-5 md:grid-cols-3">
+            {jobs.map((j) => <JobCard key={j.id} j={j} />)}
+          </div>
+        ) : (
+          <EmptyState
+            title="كن أول براند ينشر طلب"
+            text="انشر طلبك ببلاش، وصناع المحتوى والمصورين يبعتولك عروضهم بالسعر كامل."
+            href={user ? "/jobs/new" : "/signup?role=client"}
+            cta="انشر طلبك"
+          />
+        )}
       </section>
 
       <section className="bg-brand text-brand-ink">

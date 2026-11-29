@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { PersonCard } from "@/components/person";
+import { EmptyState } from "@/components/empty-state";
 import { DIALECT_GROUPS, GOVERNORATES, NICHES } from "@/lib/constants";
 import { loadPeopleCards } from "@/lib/people";
 
@@ -91,7 +92,22 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
         <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {people.map((p) => <PersonCard key={p.id} p={p} />)}
         </div>
-        {people.length === 0 && <p className="mt-10 text-center text-muted">مفيش نتايج بالفلاتر دي.</p>}
+        {people.length === 0 &&
+          (filters.governorate || filters.niche || filters.gender || filters.dialect || filters.verifiedOnly ? (
+            <EmptyState className="mt-10" title="مفيش نتايج بالفلاتر دي" text="جرّب تشيل فلتر أو اتنين. ناس جديدة بتسجل كل يوم." href={`/people?role=${role}`} cta="شيل الفلاتر" />
+          ) : (
+            <EmptyState
+              className="mt-10"
+              title={role === "client" ? "كن أول براند هنا" : "المكان ده مستنيك"}
+              text={
+                role === "client"
+                  ? "سجّل براندك وانشر طلبك، وصناع المحتوى والمصورين يبعتولك عروضهم."
+                  : "إحنا لسه بادئين. سجّل دلوقتي وارفع شغلك عشان تكون من أول اللي البراندات بتشوفهم."
+              }
+              href={`/signup?role=${role}`}
+              cta={role === "client" ? "سجّل براندك" : "ارفع شغلك"}
+            />
+          ))}
       </main>
     </>
   );
