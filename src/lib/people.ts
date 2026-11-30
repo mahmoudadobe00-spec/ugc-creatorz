@@ -19,10 +19,10 @@ export async function loadPeopleCards(supabase: SupabaseClient, f: PeopleFilters
   const creatorFilter = !!(f.niche || f.gender || f.dialect);
   const select =
     f.role === "creator"
-      ? `id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, price_currency, last_seen_at, creator_details${creatorFilter ? "!inner" : ""}(birth_year, gender, niches)`
+      ? `id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, price_currency, last_seen_at, trusted, creator_details${creatorFilter ? "!inner" : ""}(birth_year, gender, niches)`
       : f.role === "photographer"
-        ? "id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, price_currency, last_seen_at, photographer_details(services, has_studio)"
-        : "id, full_name, brand_name, avatar_url, governorate, verification, industry, last_seen_at";
+        ? "id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, price_currency, last_seen_at, trusted, photographer_details(services, has_studio)"
+        : "id, full_name, brand_name, avatar_url, governorate, verification, industry, last_seen_at, trusted";
 
   let q = supabase.from("profiles").select(select).eq("role", f.role).eq("is_banned", false)
     .order("verification", { ascending: false }).limit(f.limit ?? 60);
@@ -58,6 +58,7 @@ export async function loadPeopleCards(supabase: SupabaseClient, f: PeopleFilters
       name: r.brand_name || r.full_name,
       avatarUrl: r.avatar_url,
       verified: r.verification === "verified",
+      trusted: r.trusted === "approved",
       meta,
       tags: cd?.niches ?? pd?.services ?? (r.industry ? [r.industry] : []),
       startingPrice: f.role === "client" ? undefined : r.starting_price,

@@ -26,6 +26,20 @@ export async function setVerification(form: FormData) {
   revalidatePath("/admin");
 }
 
+// Grants, refuses or removes the blue "trusted" badge.
+export async function setTrusted(form: FormData) {
+  const supabase = await requireAdmin();
+  const id = val(form, "profile_id");
+  const decision = val(form, "decision");
+  if (!id || !decision || !["approved", "rejected", "none"].includes(decision)) return;
+  await supabase
+    .from("profiles")
+    .update({ trusted: decision, trusted_at: decision === "approved" ? new Date().toISOString() : null })
+    .eq("id", id);
+  revalidatePath("/admin");
+  revalidatePath(`/u/${id}`);
+}
+
 export async function verifyChild(form: FormData) {
   const supabase = await requireAdmin();
   const id = val(form, "child_id");

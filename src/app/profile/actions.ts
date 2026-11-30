@@ -36,6 +36,21 @@ export async function requestVerification(_: FormState, form: FormData): Promise
   return undefined;
 }
 
+// Asks the admins for the blue "trusted" badge (only after the ID is verified).
+export async function requestTrusted(_: FormState, form: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const supabase = await createClient();
+  const { data: me } = await supabase.from("profiles").select("verification, trusted").eq("id", user.id).single();
+  if (me?.verification !== "verified") return { error: "وثّق هويتك الأول." };
+  if (me.trusted !== "none" && me.trusted !== "rejected") return { error: "طلبك موجود بالفعل." };
+  const note = String(form.get("note") ?? "").trim().slice(0, 500) || null;
+  const { error } = await supabase.from("profiles").update({ trusted: "pending", trust_note: note }).eq("id", user.id);
+  if (error) return { error: "مقدرناش نبعت الطلب. جرّب تاني." };
+  revalidatePath("/profile/edit");
+  return undefined;
+}
+
 export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await createClient();
   const user = await currentUser();

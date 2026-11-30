@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
-import { Avatar, PersonCard, VerifiedBadge } from "@/components/person";
+import { Avatar, PersonCard, TrustedBadge, VerifiedBadge } from "@/components/person";
 import { createClient, currentUser } from "@/lib/supabase/server";
 import { loadPeopleCards } from "@/lib/people";
 import { money, moneyRange } from "@/lib/constants";
@@ -31,7 +31,7 @@ export default async function Home() {
   ]);
   // Featured: verified first, then whoever uploaded the most work, then the best rated.
   const featured = [...creators]
-    .sort((a, b) => Number(b.verified) - Number(a.verified) || (b.works ?? 0) - (a.works ?? 0) || Number(b.rating ?? 0) - Number(a.rating ?? 0))
+    .sort((a, b) => Number(!!b.trusted) - Number(!!a.trusted) || Number(b.verified) - Number(a.verified) || (b.works ?? 0) - (a.works ?? 0) || Number(b.rating ?? 0) - Number(a.rating ?? 0))
     .slice(0, 4);
   const uploadHref = user ? "/profile/edit" : "/signup?role=creator";
   const jobs = (jobsData ?? []) as any[];
@@ -67,7 +67,7 @@ export default async function Home() {
             <div className="flex items-center gap-3">
               <Avatar name={hero?.name ?? "ن"} url={hero?.avatarUrl} className="h-14 w-14 text-2xl" />
               <div>
-                <b className="block">{hero?.name ?? "صانع محتوى"}</b>
+                <b className="flex items-center gap-1.5">{hero?.name ?? "صانع محتوى"}{hero?.trusted && <TrustedBadge className="h-5 w-5" />}</b>
                 <span className="text-sm text-muted">{hero?.tags[0] ?? "UGC"}</span>
               </div>
             </div>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
-import { Avatar, Star, VerifiedBadge } from "@/components/person";
+import { Avatar, Star, TrustedBadge, VerifiedBadge } from "@/components/person";
 import { ROLES, TRANSPORT, label, money } from "@/lib/constants";
 import { platformOf, thumbnailOf } from "@/lib/media";
 import { inviteToJob } from "@/app/jobs/actions";
@@ -132,7 +132,10 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
           <Avatar name={name} url={profile.avatar_url} className="h-32 w-32 border-[6px] border-surface text-6xl md:h-40 md:w-40" />
           <div className="min-w-[240px] flex-1 space-y-1 pb-2">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-4xl md:text-5xl">{name}</h1>
+              <h1 className="flex items-center gap-2 text-4xl md:text-5xl">
+                {name}
+                {profile.trusted === "approved" && <TrustedBadge className="h-8 w-8 md:h-10 md:w-10" />}
+              </h1>
               {profile.verification === "verified" && <VerifiedBadge />}
             </div>
             <p className="text-muted">

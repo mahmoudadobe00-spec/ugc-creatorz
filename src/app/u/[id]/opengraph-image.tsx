@@ -57,7 +57,7 @@ export default async function ProfileImage({ params }: { params: Promise<{ id: s
   const [{ data: p }, { count: works }, font] = await Promise.all([
     supabase
       .from("profiles")
-      .select("role, full_name, brand_name, avatar_url, governorate, verification, starting_price, price_currency, creator_details(niches), photographer_details(services)")
+      .select("role, full_name, brand_name, avatar_url, governorate, verification, trusted, starting_price, price_currency, creator_details(niches), photographer_details(services)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("portfolio_items").select("id", { count: "exact", head: true }).eq("owner_id", id).is("child_id", null),
@@ -97,7 +97,16 @@ export default async function ProfileImage({ params }: { params: Promise<{ id: s
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", flex: 1, gap: 18 }}>
             <div style={{ display: "flex", flexDirection: "row-reverse", gap: 14 }}>
               {p?.role && ROLE_TEXT[p.role] && pill(ROLE_TEXT[p.role], "#1a1a1a", "#f5f5f0")}
-              {p?.verification === "verified" && pill("موثّق", LIME, "#0e0e0e")}
+              {p?.verification === "verified" && pill("هوية موثّقة", LIME, "#0e0e0e")}
+              {p?.trusted === "approved" && (
+                <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#0095F6", color: "#fff", padding: "10px 22px", borderRadius: 999, fontSize: 30 }}>
+                  <Rtl text="حساب موثوق" gap={9} />
+                  <svg width="30" height="30" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="11" fill="#fff" />
+                    <path d="m7.5 12.2 3 3 6-6.2" fill="none" stroke="#0095F6" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              )}
             </div>
             <div style={{ display: "flex", fontSize: name.length > 18 ? 76 : 96, lineHeight: 1.1 }}>
               <Rtl text={name} gap={name.length > 18 ? 20 : 26} />

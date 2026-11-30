@@ -6,6 +6,7 @@ import { ROLES } from "@/lib/constants";
 import type { ProfileInitial } from "./profile-form";
 import { ProfileEditor } from "./profile-editor";
 import { VerifyBox } from "../verify";
+import { TrustedBox } from "../trusted";
 
 export default async function EditProfilePage() {
   const supabase = await createClient();
@@ -59,6 +60,11 @@ export default async function EditProfilePage() {
         <div className="mb-6">
           <VerifyBox userId={user.id} status={profile.verification} />
         </div>
+        {profile.role !== "admin" && (
+          <div className="mb-6">
+            <TrustedBox trusted={profile.trusted ?? "none"} idVerified={profile.verification === "verified"} />
+          </div>
+        )}
         <ProfileEditor initial={initial} />
       </main>
     </>

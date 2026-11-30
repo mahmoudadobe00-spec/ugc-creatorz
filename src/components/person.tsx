@@ -13,12 +13,31 @@ export function Avatar({ name, url, className = "h-12 w-12 text-xl" }: { name: s
   );
 }
 
+// The ID card was checked by the admins.
 export function VerifiedBadge({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-lg bg-brand px-2 py-1 text-xs font-bold text-brand-ink ${className}`}>
-      موثّق
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+    <span title="الإدارة راجعت البطاقة الشخصية" className={`inline-flex items-center gap-1 rounded-lg bg-brand px-2 py-1 text-xs font-bold text-brand-ink ${className}`}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <circle cx="9" cy="11" r="2" />
+        <path d="M6.5 16c.6-1.4 1.5-2 2.5-2s1.9.6 2.5 2M14 10h4M14 14h3" />
+      </svg>
+      هوية موثّقة
     </span>
+  );
+}
+
+// Blue check, like Instagram: a trusted account with professional work, granted by the admins.
+export function TrustedBadge({ className = "h-6 w-6" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`inline-block shrink-0 ${className}`} role="img" aria-label="حساب موثوق">
+      <title>حساب موثوق: شغل احترافي وتقييمات عالية</title>
+      <path
+        fill="#0095F6"
+        d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
+      />
+      <path d="m8.5 12.2 2.4 2.4 4.6-4.8" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -35,6 +54,7 @@ export type CardPerson = {
   name: string;
   avatarUrl?: string | null;
   verified: boolean;
+  trusted?: boolean;
   meta: string;
   tags: string[];
   startingPrice?: number | null;
@@ -73,7 +93,10 @@ export function PersonCard({ p }: { p: CardPerson }) {
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-center justify-between gap-2">
-          <b className="text-lg">{p.name}</b>
+          <b className="flex items-center gap-1.5 text-lg">
+            {p.name}
+            {p.trusted && <TrustedBadge className="h-5 w-5" />}
+          </b>
           <span className="inline-flex items-center gap-1 text-sm text-muted">
             <Star />
             {p.rating ?? "جديد"}

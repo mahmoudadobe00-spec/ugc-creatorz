@@ -7,7 +7,8 @@ import { SiteHeader } from "@/components/site-header";
 import { Avatar } from "@/components/person";
 import { Card, inputClass } from "@/components/ui";
 import { DEAL_STATUS, ROLES, label, money } from "@/lib/constants";
-import { resolveReport, setBan, setVerification, verifyChild } from "./actions";
+import { resolveReport, setBan, setTrusted, setVerification, verifyChild } from "./actions";
+import { TrustedBadge } from "@/components/person";
 
 function Stat({ k, v }: { k: string; v: number }) {
   return (
@@ -49,8 +50,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         .eq("status", "open")
         .order("created_at"),
       (search
-        ? supabase.from("profiles").select("id, full_name, role, verification, is_banned, avatar_url").ilike("full_name", `%${search}%`)
-        : supabase.from("profiles").select("id, full_name, role, verification, is_banned, avatar_url").order("created_at", { ascending: false })
+        ? supabase.from("profiles").select("id, full_name, role, verification, trusted, is_banned, avatar_url").ilike("full_name", `%${search}%`)
+        : supabase.from("profiles").select("id, full_name, role, verification, trusted, is_banned, avatar_url").order("created_at", { ascending: false })
       ).limit(20),
       supabase
         .from("deals")
@@ -58,6 +59,30 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         .order("created_at", { ascending: false })
         .limit(10),
     ]);
+
+  // Blue badge requests, with what the decision rests on: reviews and completed deals.
+  const { data: trustRequests } = await supabase
+    .from("profiles")
+    .select("id, full_name, brand_name, role, avatar_url, trust_note")
+    .eq("trusted", "pending")
+    .order("created_at");
+  const trustIds = (trustRequests ?? []).map((p) => p.id);
+  const [{ data: trustReviews }, { data: trustDeals }, { data: trustWorks }] = trustIds.length
+    ? await Promise.all([
+        supabase.from("reviews").select("reviewee_id, rating").in("reviewee_id", trustIds),
+        supabase.from("deals").select("client_id, provider_id").eq("status", "completed").or(`client_id.in.(${trustIds.join(",")}),provider_id.in.(${trustIds.join(",")})`),
+        supabase.from("portfolio_items").select("owner_id").in("owner_id", trustIds).is("child_id", null),
+      ])
+    : [{ data: [] }, { data: [] }, { data: [] }];
+  const trustStats = (id: string) => {
+    const rs = (trustReviews ?? []).filter((r) => r.reviewee_id === id);
+    return {
+      rating: rs.length ? (rs.reduce((s, r) => s + r.rating, 0) / rs.length).toFixed(1) : null,
+      reviews: rs.length,
+      deals: (trustDeals ?? []).filter((d) => d.client_id === id || d.provider_id === id).length,
+      works: (trustWorks ?? []).filter((w) => w.owner_id === id).length,
+    };
+  };
 
   const { data: pendingKids } = await supabase
     .from("children")
@@ -114,6 +139,31 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               </form>
             </div>
           ))}
+        </Card>
+
+        <Card className="space-y-4">
+          <h2 className="flex items-center gap-2 text-3xl">طلبات العلامة الزرقاء <TrustedBadge className="h-7 w-7" /> ({trustRequests?.length ?? 0})</h2>
+          {!trustRequests?.length && <p className="text-muted">مفيش طلبات مستنية. وتقدر تدّي العلامة لأي حد من قايمة الحسابات تحت.</p>}
+          {(trustRequests ?? []).map((p) => {
+            const s = trustStats(p.id);
+            return (
+              <div key={p.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-line p-4">
+                <Avatar name={p.brand_name || p.full_name} url={p.avatar_url} className="h-14 w-14 text-xl" />
+                <div className="min-w-[220px] flex-1 space-y-1">
+                  <Link href={`/u/${p.id}`} className="font-bold text-brand">{p.brand_name || p.full_name}</Link>
+                  <p className="text-sm text-muted">
+                    {label(ROLES, p.role)} · التقييم {s.rating ? `${s.rating} من 5 (${s.reviews})` : "لسه مفيش"} · {s.deals} صفقة مكتملة · {s.works} أعمال
+                  </p>
+                  {p.trust_note && <p className="text-sm leading-6">{p.trust_note}</p>}
+                </div>
+                <form action={setTrusted} className="flex gap-2">
+                  <input type="hidden" name="profile_id" value={p.id} />
+                  <button name="decision" value="approved" className="rounded-full bg-[#0095F6] px-5 py-2.5 font-bold text-white">اديله العلامة</button>
+                  <button name="decision" value="rejected" className="rounded-full border border-line px-5 py-2.5">ارفض</button>
+                </form>
+              </div>
+            );
+          })}
         </Card>
 
         <Card className="space-y-4">
@@ -183,9 +233,21 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             <div key={u.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-3">
               <Avatar name={u.full_name} url={u.avatar_url} className="h-10 w-10 text-lg" />
               <div className="flex-1">
-                <Link href={`/u/${u.id}`} className="font-bold">{u.full_name}</Link>
-                <p className="text-xs text-muted">{label(ROLES, u.role) === "—" ? "إدارة" : label(ROLES, u.role)} · {u.verification === "verified" ? "موثّق" : u.verification === "pending" ? "مستني التوثيق" : "مش موثّق"}</p>
+                <Link href={`/u/${u.id}`} className="inline-flex items-center gap-1.5 font-bold">
+                  {u.full_name}
+                  {u.trusted === "approved" && <TrustedBadge className="h-4 w-4" />}
+                </Link>
+                <p className="text-xs text-muted">{label(ROLES, u.role) === "—" ? "إدارة" : label(ROLES, u.role)} · {u.verification === "verified" ? "هوية موثّقة" : u.verification === "pending" ? "مستني توثيق الهوية" : "هوية مش موثّقة"}</p>
               </div>
+              {u.role !== "admin" && (
+                <form action={setTrusted}>
+                  <input type="hidden" name="profile_id" value={u.id} />
+                  <input type="hidden" name="decision" value={u.trusted === "approved" ? "none" : "approved"} />
+                  <button className={u.trusted === "approved" ? "rounded-full border border-line px-4 py-2 text-sm" : "rounded-full px-4 py-2 text-sm text-[#0095F6] hover:bg-[#0095F6]/10"}>
+                    {u.trusted === "approved" ? "شيل العلامة الزرقاء" : "اديله العلامة الزرقاء"}
+                  </button>
+                </form>
+              )}
               {u.id !== user.id && (
                 <form action={setBan}>
                   <input type="hidden" name="profile_id" value={u.id} />

@@ -8,7 +8,7 @@ import { buttonClass, Card, ErrorNote } from "@/components/ui";
 
 const STATUS: Record<string, string> = {
   pending: "بطاقتك وصلت وبتتراجع. هنبلّغك أول ما تخلص.",
-  verified: "حسابك موثّق، وعلامة \"موثّق\" ظاهرة على بروفايلك.",
+  verified: "هويتك موثّقة، وعلامة \"هوية موثّقة\" ظاهرة على بروفايلك.",
   rejected: "طلب التوثيق اترفض. ارفع صورة أوضح للبطاقة وجرّب تاني.",
 };
 
@@ -40,12 +40,12 @@ export function VerifyBox({ userId, status }: { userId: string; status: string }
   const canRequest = status === "none" || status === "rejected";
   return (
     <Card className="space-y-4">
-      <h2 className="text-2xl">توثيق الحساب</h2>
+      <h2 className="text-2xl">توثيق الهوية</h2>
       {STATUS[status] && <p className="leading-7">{STATUS[status]}</p>}
       {canRequest && (
         <form action={action} className="space-y-4">
           <p className="text-sm leading-7 text-muted">
-            ارفع صورة واضحة لبطاقة الرقم القومي. الصورة مش بتظهر لأي حد غير الإدارة، وبعد التوثيق بيظهر على بروفايلك علامة &quot;موثّق&quot;.
+            ارفع صورة واضحة لبطاقة الرقم القومي. الصورة مش بتظهر لأي حد غير الإدارة، وبعد التوثيق بيظهر على بروفايلك علامة &quot;هوية موثّقة&quot;.
           </p>
           <input type="hidden" name="id_path" value={path} />
           <label className="inline-block cursor-pointer rounded-full border border-line px-5 py-3 hover:border-brand">

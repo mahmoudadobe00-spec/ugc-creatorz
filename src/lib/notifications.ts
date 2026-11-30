@@ -44,7 +44,7 @@ export function describe(type: string, p: Payload): { text: string; href: string
     case "review":
       return { text: `اتقيّمت ${p.rating} من 5`, href: "/dashboard" };
     case "verification_verified":
-      return { text: "حسابك اتوثّق!", href: "/profile/edit" };
+      return { text: "هويتك اتوثّقت!", href: "/profile/edit" };
     case "dm": {
       const href = `/messages/${p.conversation_id}`;
       if (p.kind === "offer") return { text: "جالك عرض جديد في الرسايل", href };
@@ -52,6 +52,12 @@ export function describe(type: string, p: Payload): { text: string; href: string
       if (p.kind === "declined") return { text: "عرضك في الرسايل اترفض", href };
       return { text: "عندك رسالة جديدة", href };
     }
+    case "trusted_approved":
+      return { text: "مبروك! حسابك خد العلامة الزرقاء 🔵", href: "/profile/edit" };
+    case "trusted_rejected":
+      return { text: "طلب العلامة الزرقاء ماتقبلش المرة دي", href: "/profile/edit" };
+    case "trusted_request":
+      return { text: "طلب جديد للعلامة الزرقاء", href: "/admin" };
     case "launch_notice":
       return { text: "رسالة مهمة: إحنا في مرحلة الانطلاق، اعرف إيه اللي جاي وإزاي حقك محفوظ", href: "/launch" };
     case "verification_rejected":
