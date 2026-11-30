@@ -3,7 +3,6 @@ import { Lalezar, Readex_Pro } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { MobileNav } from "@/components/mobile-nav";
-import { BetaNotice } from "@/components/beta-notice";
 import { Track } from "@/components/track";
 import { SignupPrompt } from "@/components/signup-prompt";
 import { LaunchNotice } from "@/components/launch-notice";
@@ -45,7 +44,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Script id="theme" strategy="beforeInteractive">
           {`try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`}
         </Script>
-        <BetaNotice />
         {children}
         <MobileNav />
         <Track />
