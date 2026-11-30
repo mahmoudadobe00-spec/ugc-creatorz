@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Card, ErrorNote, inputClass } from "@/components/ui";
 import type { ProfileSuggestion } from "@/lib/profile-assistant";
+import { platformOfUrl } from "@/lib/social";
 import { ProfileForm, type ProfileInitial } from "./profile-form";
 
 const has = <T,>(v: T | null | undefined): v is T => v !== null && v !== undefined && v !== "";
@@ -20,9 +21,15 @@ function apply(p: ProfileInitial, s: ProfileSuggestion): ProfileInitial {
   if (has(s.price_currency)) next.price_currency = s.price_currency;
   if (has(s.accepts_travel)) next.accepts_travel = s.accepts_travel;
   next.travel_governorates = merge(p.travel_governorates, s.travel_governorates);
+  // Account links (Instagram, TikTok…) go to the social boxes; other links are work samples (or, for brands, extra links).
   const links = s.portfolio.filter((l) => /^https?:\/\//i.test(l));
+  const social = links.filter((l) => platformOfUrl(l));
+  const rest = links.filter((l) => !platformOfUrl(l));
   if (p.role === "client") next.social_links = merge(p.social_links, links);
-  else next.portfolio = merge(p.portfolio, links);
+  else {
+    next.social_links = merge(p.social_links, social);
+    next.portfolio = merge(p.portfolio, rest);
+  }
   if (has(s.brand_name)) next.brand_name = s.brand_name;
   if (has(s.industry)) next.industry = s.industry;
 

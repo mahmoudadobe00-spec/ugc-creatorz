@@ -7,6 +7,10 @@ import {
 } from "@/lib/constants";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
 import { PhotoUpload } from "@/components/photo-upload";
+import { PLATFORMS, platformOfUrl } from "@/lib/social";
+import { PlatformIcon } from "@/components/social-links";
+
+const MAIN_PLATFORMS = ["facebook", "instagram", "tiktok", "youtube", "behance", "linkedin"];
 
 export type ProfileInitial = {
   id: string;
@@ -76,6 +80,52 @@ function Toggle({ name, label, checked }: { name: string; label: string; checked
   );
 }
 
+// One box per platform (a link or just the username) plus a box for any other links.
+function SocialFields({ links }: { links: string[] }) {
+  const byPlatform: Record<string, string> = {};
+  const other: string[] = [];
+  for (const l of links) {
+    const p = platformOfUrl(l);
+    if (p && !byPlatform[p.key]) byPlatform[p.key] = l;
+    else other.push(l);
+  }
+  const box = (key: string) => {
+    const p = PLATFORMS.find((x) => x.key === key)!;
+    return (
+      <label key={p.key} className="flex items-center gap-3 rounded-xl border border-line bg-card px-3 focus-within:border-brand">
+        <PlatformIcon p={p} className="h-5 w-5 shrink-0" />
+        <span className="sr-only">{p.label}</span>
+        <input
+          name={`social_${p.key}`}
+          defaultValue={byPlatform[p.key] ?? ""}
+          placeholder={`${p.label}: لينك أو @اسم`}
+          dir="ltr"
+          className="min-w-0 flex-1 bg-transparent py-3 text-left outline-none placeholder:text-right"
+        />
+      </label>
+    );
+  };
+  const extra = PLATFORMS.filter((p) => !MAIN_PLATFORMS.includes(p.key));
+  return (
+    <Card className="space-y-4">
+      <div>
+        <h2 className="text-lg font-bold">حساباتك على السوشيال</h2>
+        <p className="mt-1 text-sm text-muted">بتظهر كأيقونات في بروفايلك. اكتب اللينك أو اسم المستخدم بس.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">{MAIN_PLATFORMS.map(box)}</div>
+      <details open={extra.some((p) => byPlatform[p.key]) || other.length > 0}>
+        <summary className="cursor-pointer text-sm font-bold text-brand">منصات تانية وموقعك</summary>
+        <div className="mt-3 space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">{extra.map((p) => box(p.key))}</div>
+          <Field label="لينكات تانية" hint="موقعك أو أي لينك تاني، لينك في كل سطر يبدأ بـ https://">
+            <textarea name="social_other" defaultValue={other.join("\n")} rows={2} dir="ltr" className={inputClass} />
+          </Field>
+        </div>
+      </details>
+    </Card>
+  );
+}
+
 export function ProfileForm({ initial }: { initial: ProfileInitial }) {
   const [state, action, pending] = useActionState(saveProfile, undefined);
   const isCreator = initial.role === "creator";
@@ -122,9 +172,6 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
               <input name="industry" defaultValue={initial.industry ?? ""} className={inputClass} placeholder="مثلًا: مستحضرات تجميل" />
             </Field>
           </div>
-          <Field label="لينكات السوشيال" hint="لينك في كل سطر، يبدأ بـ https://">
-            <textarea name="social_links" defaultValue={initial.social_links.join("\n")} rows={3} dir="ltr" className={inputClass} />
-          </Field>
         </Card>
       )}
 
@@ -222,6 +269,8 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
           </Field>
         </Card>
       )}
+
+      <SocialFields links={initial.social_links} />
 
       <Card className="space-y-5">
         <h2 className="text-lg font-bold">التواصل والتحويل</h2>

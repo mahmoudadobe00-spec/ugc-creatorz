@@ -11,6 +11,7 @@ import { inviteToJob } from "@/app/jobs/actions";
 import { signChildPhotos } from "@/lib/child-photos";
 import { ShareProfile } from "@/components/share-profile";
 import { Presence } from "@/components/presence";
+import { SocialLinks } from "@/components/social-links";
 import { startConversation } from "@/app/messages/actions";
 
 const isWebUrl = (url: string | null | undefined): url is string => !!url && /^https?:\/\//i.test(url);
@@ -141,6 +142,9 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
               {profile.area && `، ${profile.area}`}
             </p>
             <Presence lastSeen={profile.last_seen_at} />
+            <div className="pt-2">
+              <SocialLinks links={profile.social_links ?? []} />
+            </div>
           </div>
           <div className="flex flex-wrap gap-2 pb-2">
             <ShareProfile path={`/u/${id}`} name={name} mine={isMe} />

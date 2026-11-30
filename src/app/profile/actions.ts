@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, currentUser } from "@/lib/supabase/server";
 import { CURRENCIES, GOVERNORATES, TRANSPORT } from "@/lib/constants";
+import { PLATFORMS, toPlatformUrl } from "@/lib/social";
 
 const oneCurrency = (v: string | null) => (v && v in CURRENCIES ? v : "EGP");
 import type { FormState } from "@/app/auth/actions";
@@ -50,8 +51,16 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   if (!fullName) return { error: "اكتب اسمك." };
   if (!governorate || !(GOVERNORATES as readonly string[]).includes(governorate)) return { error: "اختار المحافظة." };
 
-  const links = lines(form, isProvider ? "portfolio" : "social_links");
+  const links = isProvider ? lines(form, "portfolio") : [];
   if (links.some((l) => !/^https?:\/\//i.test(l))) return { error: "كل لينك لازم يبدأ بـ https://" };
+
+  // Social accounts: one box per platform (link or username) plus any other links.
+  const otherLinks = lines(form, "social_other");
+  if (otherLinks.some((l) => !/^https?:\/\//i.test(l))) return { error: "اللينكات التانية لازم تبدأ بـ https://" };
+  const socialLinks = [
+    ...PLATFORMS.map((p) => toPlatformUrl(p, String(form.get(`social_${p.key}`) ?? ""))).filter((l): l is string => !!l),
+    ...otherLinks,
+  ].filter((l) => l.length <= 300 && !/\s/.test(l)).slice(0, 20);
 
   // Photos must be our own uploads inside this user's folder (or the photo already saved).
   const ownPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${user.id}/`;
@@ -70,6 +79,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
     bio: text(form, "bio"),
     governorate,
     area: text(form, "area"),
+    social_links: socialLinks,
   };
 
   if (isProvider) {
@@ -87,7 +97,6 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
     Object.assign(update, {
       brand_name: text(form, "brand_name"),
       industry: text(form, "industry"),
-      social_links: links,
     });
   }
 
