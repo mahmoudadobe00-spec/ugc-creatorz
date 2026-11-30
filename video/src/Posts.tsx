@@ -112,7 +112,7 @@ export const FeaturePost = ({ index }: { index: number }) => {
           UGC <span style={{ color: LIME }}>CREATORZ</span>
         </div>
         <span style={{ background: "#ffffff14", border: "2px solid #ffffff22", color: INK, fontFamily: BODY, fontWeight: 700, fontSize: 28, padding: "10px 24px", borderRadius: 999, direction: "ltr" }}>
-          ugc-creatorz.vercel.app
+          ugccreatorz.com
         </span>
       </div>
     </AbsoluteFill>

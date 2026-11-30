@@ -328,7 +328,7 @@ function CTA() {
       <Words text={"سجّل دلوقتي واعمل بروفايلك"} start={6} size={70} font={BODY} />
       <div style={{ height: 60 }} />
       <div style={{ transform: `scale(${s * pulse})` }}>
-        <Pill size={54}>ugc-creatorz.vercel.app</Pill>
+        <Pill size={54}>ugccreatorz.com</Pill>
       </div>
       <div style={{ position: "absolute", bottom: 120, fontFamily: BODY, fontSize: 34, color: "#9a9a92", opacity: interpolate(f, [20, 40], [0, 1], clamp), direction: "rtl" }}>
         تطوير Mahmoud Ali · Filmmaker · Video Editor

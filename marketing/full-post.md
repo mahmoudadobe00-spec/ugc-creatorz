@@ -40,7 +40,7 @@
 
 📍 المنصة لكل مصر، وحاليًا في مرحلة التجربة. فلو عندك أي ملاحظة أو اقتراح قولّي، عشان نعملها سوا بالشكل اللي يخدمنا كلنا.
 
-🔗 سجّل دلوقتي: https://ugc-creatorz.vercel.app
+🔗 سجّل دلوقتي: https://ugccreatorz.com
 
 تطوير: Mahmoud Ali
 Filmmaker · Videography · Video Editor

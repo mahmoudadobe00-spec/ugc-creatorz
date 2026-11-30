@@ -60,12 +60,12 @@ function ChatBubble() {
           <PreviewCard />
           <div style={{ padding: "14px 18px 16px", fontFamily: BODY }}>
             <div style={{ fontWeight: 700, fontSize: 22, color: INK }}>اسمك هنا · صانع محتوى UGC في القاهرة</div>
-            <div style={{ fontSize: 18, color: "#9fc9bf", marginTop: 4, direction: "ltr", textAlign: "right" }}>ugc-creatorz.vercel.app</div>
+            <div style={{ fontSize: 18, color: "#9fc9bf", marginTop: 4, direction: "ltr", textAlign: "right" }}>ugccreatorz.com</div>
           </div>
         </div>
         <div style={{ padding: "12px 12px 30px", fontFamily: BODY, fontSize: 23, color: INK, lineHeight: 1.6 }}>
           ده بروفايلي على UGC Creatorz، فيه شغلي وأسعاري 👇
-          <div style={{ color: "#53bdeb", direction: "ltr", textAlign: "right" }}>ugc-creatorz.vercel.app/u/…</div>
+          <div style={{ color: "#53bdeb", direction: "ltr", textAlign: "right" }}>ugccreatorz.com/u/…</div>
         </div>
       </div>
       <div
@@ -123,7 +123,7 @@ export const SharePost = () => {
           UGC <span style={{ color: LIME }}>CREATORZ</span>
         </div>
         <span style={{ background: "#ffffff14", border: "2px solid #ffffff22", color: INK, fontFamily: BODY, fontWeight: 700, fontSize: 28, padding: "10px 24px", borderRadius: 999, direction: "ltr" }}>
-          ugc-creatorz.vercel.app
+          ugccreatorz.com
         </span>
       </div>
     </AbsoluteFill>
