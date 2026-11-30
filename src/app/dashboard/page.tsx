@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Card } from "@/components/ui";
+import { VipProgress } from "@/components/vip-progress";
 import { DEAL_STATUS, OFFER_STATUS, ROLES, label, money } from "@/lib/constants";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -60,6 +61,8 @@ export default async function DashboardPage() {
             <Link href="/profile/edit" className="rounded-xl border border-line bg-card px-5 py-3">تعديل البيانات</Link>
           </div>
         </div>
+
+        <VipProgress supabase={supabase} userId={user.id} showDone />
 
         {me.role === "admin" && (
           <Card className="space-y-3">

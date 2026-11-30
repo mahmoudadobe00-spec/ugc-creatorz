@@ -7,6 +7,7 @@ import { loadPeopleCards } from "@/lib/people";
 import { money, moneyRange } from "@/lib/constants";
 import { JobCard, JOB_CARD_SELECT } from "@/components/job-card";
 import { EmptyState } from "@/components/empty-state";
+import { VipProgress } from "@/components/vip-progress";
 
 const steps = [
   { title: "انشر طلبك", text: "المنتج والمواصفات والميزانية ومعاد التسليم." },
@@ -40,6 +41,12 @@ export default async function Home() {
   return (
     <main className="flex-1">
       <SiteHeader />
+
+      {user && (
+        <div className="mx-auto max-w-6xl px-5 pt-4">
+          <VipProgress supabase={supabase} userId={user.id} />
+        </div>
+      )}
 
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-6 md:grid-cols-2 md:pt-12">
         <div className="space-y-6">
