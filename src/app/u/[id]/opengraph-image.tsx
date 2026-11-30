@@ -15,9 +15,11 @@ const LIME = "#c6f432";
 const MAX_PHOTO = 5 * 1024 * 1024;
 
 // The renderer lays words out left to right, so Arabic lines are built word by word from the right.
+// Text with no Arabic in it (an English name) keeps its normal left-to-right order.
 function Rtl({ text, gap = 12 }: { text: string; gap?: number }) {
+  const arabic = /[؀-ۿ]/.test(text);
   return (
-    <div style={{ display: "flex", flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "flex-start", columnGap: gap }}>
+    <div style={{ display: "flex", flexDirection: arabic ? "row-reverse" : "row", flexWrap: "wrap", justifyContent: arabic ? "flex-start" : "flex-end", columnGap: gap }}>
       {text.split(/\s+/).filter(Boolean).map((w, i) => (
         <span key={i}>{w}</span>
       ))}
