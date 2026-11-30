@@ -57,7 +57,7 @@ export default async function Home() {
             من ناس حقيقيين
           </h1>
           <p className="max-w-lg text-lg leading-8 text-muted">
-            بدل جروبات الفيسبوك والكومنتات: انشر طلبك، وخلّي أحسن صناع محتوى UGC في مصر يقدّموا عليه.
+            بدل جروبات الفيسبوك والكومنتات: انشر طلبك، وخلّي أحسن صناع محتوى UGC يقدّموا عليه، من مصر ومن أي مكان في العالم.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link href="/signup?role=client" className="rounded-full bg-brand px-7 py-4 text-lg font-bold text-brand-ink hover:brightness-110">انشر طلبك</Link>
@@ -92,8 +92,8 @@ export default async function Home() {
             </p>
           </div>
           <div className="col-span-2 rounded-3xl bg-card p-5">
-            <span className="font-display text-5xl text-brand">27</span>
-            <span className="mr-3 text-muted">محافظة، من إسكندرية لأسوان</span>
+            <span className="font-display text-5xl text-brand">🌍</span>
+            <span className="mr-3 text-muted">من القاهرة لدبي للرياض لأي مكان في العالم</span>
           </div>
         </div>
       </section>
@@ -130,9 +130,9 @@ export default async function Home() {
           ) : (
             <EmptyState
               title="المكان ده مستنيك"
-              text="لسه بادئين، وأول صناع المحتوى اللي يكمّلوا بروفايلهم ويرفعوا شغلهم هيظهروا هنا قدام كل البراندات."
+              text="كمّل بروفايلك وارفع شغلك، وهتظهر هنا قدام كل البراندات."
               href={uploadHref}
-              cta="ارفع شغلك وخليك منهم"
+              cta="ارفع شغلك"
             />
           )}
         </div>
@@ -209,7 +209,7 @@ export default async function Home() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-sm text-muted">
-          <span><span className="font-display text-lg text-ink">UGC <span className="text-brand">CREATORZ</span></span> · أول منصة تجمع صناع محتوى UGC في مصر</span>
+          <span><span className="font-display text-lg text-ink">UGC <span className="text-brand">CREATORZ</span></span> · منصة بتجمع صناع محتوى UGC والبراندات من كل مكان</span>
           <span className="flex gap-4">
             <Link href="/terms" className="hover:text-ink">الشروط</Link>
             <Link href="/privacy" className="hover:text-ink">الخصوصية</Link>

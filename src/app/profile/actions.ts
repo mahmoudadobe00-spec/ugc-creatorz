@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, currentUser } from "@/lib/supabase/server";
-import { CURRENCIES, GOVERNORATES, TRANSPORT } from "@/lib/constants";
+import { CURRENCIES, LOCATIONS, TRANSPORT } from "@/lib/constants";
 import { PLATFORMS, toPlatformUrl } from "@/lib/social";
 
 const oneCurrency = (v: string | null) => (v && v in CURRENCIES ? v : "EGP");
@@ -64,7 +64,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   const fullName = text(form, "full_name");
   const governorate = text(form, "governorate");
   if (!fullName) return { error: "اكتب اسمك." };
-  if (!governorate || !(GOVERNORATES as readonly string[]).includes(governorate)) return { error: "اختار المحافظة." };
+  if (!governorate || !(LOCATIONS as readonly string[]).includes(governorate)) return { error: "اختار المحافظة أو الدولة." };
 
   const links = isProvider ? lines(form, "portfolio") : [];
   if (links.some((l) => !/^https?:\/\//i.test(l))) return { error: "كل لينك لازم يبدأ بـ https://" };

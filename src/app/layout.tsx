@@ -5,7 +5,6 @@ import "./globals.css";
 import { MobileNav } from "@/components/mobile-nav";
 import { Track } from "@/components/track";
 import { SignupPrompt } from "@/components/signup-prompt";
-import { LaunchNotice } from "@/components/launch-notice";
 import { Heartbeat } from "@/components/heartbeat";
 
 const heading = Lalezar({
@@ -20,11 +19,11 @@ const body = Readex_Pro({
   weight: ["400", "500", "700"],
 });
 
-const description = "منصة بتوصّل البراندات بصناع محتوى UGC والمصورين في كل محافظات مصر. انشر طلبك واستقبل عروض. مجاني و0% عمولة.";
+const description = "منصة بتوصّل البراندات بصناع محتوى UGC والمصورين، في مصر والوطن العربي وأي مكان في العالم. انشر طلبك واستقبل عروض. مجاني و0% عمولة.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: "UGC Creatorz | صناع المحتوى والمصورين في مصر",
+  title: "UGC Creatorz | صناع المحتوى والمصورين",
   description,
   openGraph: {
     title: "UGC Creatorz — محتوى حقيقي من ناس حقيقيين",
@@ -48,7 +47,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MobileNav />
         <Track />
         <SignupPrompt />
-        <LaunchNotice />
         <Heartbeat />
       </body>
     </html>

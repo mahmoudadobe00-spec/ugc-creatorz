@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: PageProps<"/u/[id]">): Promis
   if (!p || p.role === "admin") return {};
   const name = p.brand_name || p.full_name;
   const title = `${name} · ${label(ROLES, p.role)}${p.governorate ? ` في ${p.governorate}` : ""}`;
-  const description = p.bio?.slice(0, 160) || `شوف أعمال ${name} وأسعاره على UGC Creatorz، منصة صناع المحتوى والمصورين في مصر.`;
+  const description = p.bio?.slice(0, 160) || `شوف أعمال ${name} وأسعاره على UGC Creatorz، منصة صناع المحتوى والمصورين.`;
   return { title: `${title} | UGC Creatorz`, description, openGraph: { title, description, type: "profile" } };
 }
 
@@ -78,7 +78,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
     ]);
 
   const works = await Promise.all(
-    (portfolio ?? []).filter((p) => isWebUrl(p.url)).map(async (p) => ({ ...p, platform: platformOf(p.url), thumb: await thumbnailOf(p.url) })),
+    (portfolio ?? []).filter((p) => isWebUrl(p.url)).map(async (p) => ({ ...p, platform: platformOf(p.url), host: new URL(p.url).hostname.replace(/^www\./, ""), thumb: await thumbnailOf(p.url) })),
   );
 
   const isMe = viewer?.id === id;
@@ -209,11 +209,23 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
                         rel="noopener noreferrer nofollow"
                         className={`group relative block aspect-[9/14] overflow-hidden rounded-2xl ${i % 2 ? "bg-accent" : "bg-card"}`}
                       >
-                        {w.thumb && <img src={w.thumb} alt="" className="absolute inset-0 h-full w-full object-cover transition group-hover:scale-105" />}
+                        {w.thumb ? (
+                          <img src={w.thumb} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover transition group-hover:scale-105" />
+                        ) : (
+                          <span className={`absolute inset-x-4 bottom-16 text-center text-sm font-bold opacity-70 ${i % 2 ? "text-accent-ink" : ""}`} dir="ltr">
+                            {w.host}
+                          </span>
+                        )}
                         <span className="absolute right-3 top-3 rounded-full bg-black/75 px-2.5 py-1 text-xs text-white">{w.platform}</span>
                         <span className="absolute inset-0 flex items-center justify-center">
                           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-black transition group-hover:scale-110">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z" /></svg>
+                            {w.platform === "لينك" ? (
+                              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                              </svg>
+                            ) : (
+                              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z" /></svg>
+                            )}
                           </span>
                         </span>
                         {w.title && <span className="absolute inset-x-0 bottom-0 bg-black/70 p-3 text-sm font-bold text-white">{w.title}</span>}

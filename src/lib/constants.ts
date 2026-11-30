@@ -14,6 +14,15 @@ export const GOVERNORATES = [
   "مطروح", "شمال سيناء", "جنوب سيناء",
 ] as const;
 
+// Outside Egypt the location is the country; the city goes in the area field.
+export const COUNTRIES = [
+  "السعودية", "الإمارات", "الكويت", "قطر", "البحرين", "عُمان", "الأردن", "لبنان", "سوريا", "فلسطين", "العراق", "اليمن",
+  "ليبيا", "تونس", "الجزائر", "المغرب", "السودان", "تركيا", "المملكة المتحدة", "ألمانيا", "فرنسا", "إيطاليا", "إسبانيا",
+  "هولندا", "الولايات المتحدة", "كندا", "أستراليا", "دولة تانية",
+] as const;
+
+export const LOCATIONS = [...GOVERNORATES, ...COUNTRIES] as const;
+
 export const NICHES = ["تجميل", "عناية بالبشرة", "أكل ومطاعم", "ملابس وموضة", "تطبيقات وتكنولوجيا", "رياضة", "منتجات منزلية", "أطفال", "سفر"];
 export const CONTENT_TYPES = ["Unboxing", "ريفيو", "تمثيل إعلان", "فويس أوفر", "Before / After", "شرح استخدام"];
 // Dialects and languages a creator can speak, grouped for the pickers.

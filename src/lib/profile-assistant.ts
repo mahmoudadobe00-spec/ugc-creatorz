@@ -1,6 +1,6 @@
 import { generateText, Output, type UserContent } from "ai";
 import { z } from "zod";
-import { CONTENT_TYPES, CURRENCIES, DIALECTS, GOVERNORATES, LOOK_TAGS, NICHES, PHOTO_SERVICES } from "@/lib/constants";
+import { CONTENT_TYPES, CURRENCIES, DIALECTS, LOCATIONS, LOOK_TAGS, NICHES, PHOTO_SERVICES } from "@/lib/constants";
 
 const opt = <T extends z.ZodTypeAny>(t: T) => t.nullable().describe("null لو مش مذكور");
 const pick = (options: readonly string[]) => z.array(z.enum(options as [string, ...string[]]));
@@ -8,14 +8,14 @@ const pick = (options: readonly string[]) => z.array(z.enum(options as [string, 
 const schema = z.object({
   full_name: opt(z.string()),
   bio: opt(z.string().describe("نبذة قصيرة بالعامية المصرية، سطرين أو تلاتة، بصيغة المتكلم")),
-  governorate: opt(z.enum(GOVERNORATES)),
+  governorate: opt(z.enum(LOCATIONS)),
   area: opt(z.string().describe("المنطقة أو الحي")),
   phone: opt(z.string()),
   portfolio: z.array(z.string()).describe("لينكات أعمال أو حسابات سوشيال تبدأ بـ https://"),
   starting_price: opt(z.number()),
   price_currency: opt(z.enum(Object.keys(CURRENCIES) as [string, ...string[]])),
   accepts_travel: opt(z.boolean()),
-  travel_governorates: pick(GOVERNORATES),
+  travel_governorates: pick(LOCATIONS),
   // Creator
   birth_year: opt(z.number().int()),
   gender: opt(z.enum(["female", "male"])),
@@ -78,11 +78,11 @@ export async function extractProfile(
     model: "google/gemini-2.5-flash",
     output: Output.object({ schema }),
     system: [
-      "إنت مساعد في منصة UGC Creatorz المصرية، بتملى بروفايل المستخدم من الـ CV أو الكلام اللي كتبه.",
+      "إنت مساعد في منصة UGC Creatorz، بتملى بروفايل المستخدم من الـ CV أو الكلام اللي كتبه.",
       "طلّع بس المعلومات اللي موجودة فعلًا أو واضحة من الكلام. متألفش أي حاجة: اللي مش مذكور خليه null أو قايمة فاضية.",
       "في القوايم اختار بس من الاختيارات المسموحة، واختار اللي يطابق المعنى حتى لو الكلام مكتوب بشكل تاني (مثلًا makeup = تجميل).",
       "لو المذكور سن مش سنة ميلاد، احسب سنة الميلاد من السنة الحالية " + new Date().getFullYear() + ".",
-      "المحافظة لازم تكون من محافظات مصر المسموحة. لو مدينة، حوّلها لمحافظتها (مثلًا المعادي = القاهرة).",
+      "المكان لازم يكون من الاختيارات المسموحة: لو في مصر اختار المحافظة (مثلًا المعادي = القاهرة)، ولو برّه مصر اختار الدولة وحط المدينة في المنطقة (مثلًا دبي = الإمارات).",
       "اللينكات لازم تبدأ بـ https://.",
       "المنطقة اكتبها بالعربي (مثلًا Smouha = سموحة).",
       "في الملخص اتكلم بس عن البيانات اللي تخص نوع الحساب ده، وقول الناقص في سطر قصير.",

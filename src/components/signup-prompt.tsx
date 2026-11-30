@@ -12,7 +12,7 @@ const SKIP = ["/login", "/signup", "/auth", "/forgot-password", "/reset-password
 const perks = [
   { icon: "🎬", title: "ارفع شغلك", text: "حط أحسن فيديوهاتك وصورك في بروفايلك، والبراندات تشوفها قبل ما تكلمك." },
   { icon: "⭐", title: "اظهر ضمن المميزين", text: "الحسابات الموثقة اللي عندها أعمال بتظهر في قايمة صناع المحتوى المميزين على الصفحة الرئيسية." },
-  { icon: "📈", title: "عروض أكتر", text: "البراندات بتدوّر بالمحافظة والمجال واللهجة. كل ما بروفايلك يكمل، تظهرلهم أكتر." },
+  { icon: "📈", title: "عروض أكتر", text: "البراندات بتدوّر بالمكان والمجال واللهجة. كل ما بروفايلك يكمل، تظهرلهم أكتر." },
   { icon: "💸", title: "مجاني و0% عمولة", text: "فلوسك كلها ليك، والدفع بينك وبين العميل على طول." },
 ];
 
@@ -76,7 +76,7 @@ export function SignupPrompt() {
         <h2 id="signup-prompt-title" className="mt-3 text-4xl leading-tight">
           شغلك يستاهل <span className="text-brand">يتشاف</span>
         </h2>
-        <p className="mt-2 text-muted">انضم لصناع المحتوى والمصورين اللي البراندات بتدوّر عليهم في مصر.</p>
+        <p className="mt-2 text-muted">انضم لصناع المحتوى والمصورين اللي البراندات بتدوّر عليهم.</p>
         <ul className="mt-5 space-y-3">
           {perks.map((p) => (
             <li key={p.title} className="flex gap-3 rounded-2xl bg-card p-3">

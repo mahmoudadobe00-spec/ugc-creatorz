@@ -38,6 +38,47 @@ export async function thumbnailOf(url: string): Promise<string | null> {
       return null;
     }
   }
+  return pageImage(url);
+}
+
+// Any other public page (Canva, Behance, a personal site…): its preview image (og:image), when it has one.
+// The address is typed by users, so only public https hosts are fetched, with a short timeout and a size cap.
+const PRIVATE_HOST = /^(localhost|.*\.(local|internal|localhost)|\d+\.\d+\.\d+\.\d+|\[.*\])$/i;
+
+async function pageImage(url: string): Promise<string | null> {
+  try {
+    let target = new URL(url);
+    for (let hop = 0; hop < 3; hop++) {
+      if (target.protocol !== "https:" || PRIVATE_HOST.test(target.hostname)) return null;
+      const res = await fetch(target, {
+        redirect: "manual",
+        headers: { "user-agent": "Mozilla/5.0 (compatible; UGCCreatorzBot/1.0; +https://ugccreatorz.com)", accept: "text/html" },
+        next: { revalidate: 86400 },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
+        target = new URL(res.headers.get("location")!, target);
+        continue;
+      }
+      if (!res.ok || !(res.headers.get("content-type") ?? "").includes("text/html") || !res.body) return null;
+      // The preview tags sit in the page head: read at most the first 300 KB.
+      const reader = res.body.getReader();
+      let html = "";
+      const decoder = new TextDecoder();
+      while (html.length < 300_000) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        html += decoder.decode(value, { stream: true });
+        if (html.includes("</head>")) break;
+      }
+      reader.cancel().catch(() => {});
+      const tag = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image)["'][^>]*>/i)?.[0];
+      const content = tag?.match(/content=["']([^"']+)["']/i)?.[1]?.replace(/&amp;/g, "&");
+      if (!content) return null;
+      const img = new URL(content, target);
+      return img.protocol === "https:" ? img.href : null;
+    }
+  } catch {}
   return null;
 }
 

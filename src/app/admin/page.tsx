@@ -10,6 +10,15 @@ import { DEAL_STATUS, ROLES, label, money } from "@/lib/constants";
 import { resolveReport, setBan, setTrusted, setVerification, verifyChild } from "./actions";
 import { TrustedBadge } from "@/components/person";
 
+// A WhatsApp chat link for a stored number: Egyptian 01… numbers or international +… numbers.
+function whatsapp(phone: string | null | undefined, name: string) {
+  const digits = (phone ?? "").replace(/[^\d+]/g, "");
+  const intl = /^01\d{9}$/.test(digits) ? `2${digits}` : digits.startsWith("+") ? digits.slice(1) : digits.startsWith("00") ? digits.slice(2) : "";
+  if (!/^\d{8,15}$/.test(intl)) return null;
+  const text = `أهلًا ${name}، معاك فريق UGC Creatorz 👋 حابين نساعدك تكمّل بروفايلك عشان تظهر للبراندات وتاخد مميزات عضوية VIP: https://ugccreatorz.com/profile/edit`;
+  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+}
+
 function Stat({ k, v }: { k: string; v: number }) {
   return (
     <div className="rounded-2xl border border-line bg-card p-4">
@@ -26,8 +35,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (me?.role !== "admin") redirect("/");
 
-  const { q } = await searchParams;
+  const { q, incomplete: inc } = await searchParams;
   const search = typeof q === "string" ? q.trim() : "";
+  const incomplete = inc === "1";
 
   const count = (table: string, f?: (x: any) => any) => {
     let query: any = supabase.from(table).select("id", { count: "exact", head: true });
@@ -49,16 +59,24 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         .select("id, reason, details, deal_id, created_at, reporter:profiles!reports_reporter_id_fkey(id, full_name), reported:profiles!reports_reported_id_fkey(id, full_name, is_banned)")
         .eq("status", "open")
         .order("created_at"),
-      (search
-        ? supabase.from("profiles").select("id, full_name, role, verification, trusted, is_banned, avatar_url").ilike("full_name", `%${search}%`)
-        : supabase.from("profiles").select("id, full_name, role, verification, trusted, is_banned, avatar_url").order("created_at", { ascending: false })
-      ).limit(20),
+      (() => {
+        let users = supabase
+          .from("profiles")
+          .select("id, full_name, role, verification, trusted, is_banned, avatar_url, bio, governorate, social_links, profile_private(phone)")
+          .order("created_at", { ascending: false });
+        if (search) users = users.ilike("full_name", `%${search}%`);
+        if (incomplete) users = users.neq("role", "admin").or("avatar_url.is.null,bio.is.null,governorate.is.null");
+        return users.limit(incomplete ? 100 : 20);
+      })(),
       supabase
         .from("deals")
         .select("id, status, agreed_total, jobs(title, currency), client:profiles!deals_client_id_fkey(full_name, brand_name), provider:profiles!deals_provider_id_fkey(full_name)")
         .order("created_at", { ascending: false })
         .limit(10),
     ]);
+  // Sign-in emails live in the auth schema, read through an admin-only function.
+  const { data: emailRows } = users?.length ? await supabase.rpc("admin_user_emails", { ids: users.map((u: any) => u.id) }) : { data: [] };
+  const emails = new Map<string, string>(((emailRows ?? []) as { id: string; email: string }[]).map((r) => [r.id, r.email]));
 
   // Blue badge requests, with what the decision rests on: reviews and completed deals.
   const { data: trustRequests } = await supabase
@@ -229,7 +247,16 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               <button className="rounded-full bg-brand px-5 font-bold text-brand-ink">بحث</button>
             </form>
           </div>
-          {(users as any[] | null)?.map((u) => (
+          <div className="flex flex-wrap gap-2 text-sm">
+            <Link href="/admin" className={`rounded-full border px-4 py-1.5 ${incomplete ? "border-line" : "border-brand bg-brand text-brand-ink"}`}>الكل</Link>
+            <Link href="/admin?incomplete=1" className={`rounded-full border px-4 py-1.5 ${incomplete ? "border-brand bg-brand text-brand-ink" : "border-line"}`}>بروفايلهم ناقص</Link>
+          </div>
+          {(users as any[] | null)?.map((u) => {
+            const phone = (Array.isArray(u.profile_private) ? u.profile_private[0] : u.profile_private)?.phone as string | undefined;
+            const email = emails.get(u.id);
+            const wa = whatsapp(phone, u.full_name);
+            const missing = [!u.avatar_url && "صورة", !u.bio?.trim() && "نبذة", !u.governorate && "المكان"].filter(Boolean);
+            return (
             <div key={u.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-3">
               <Avatar name={u.full_name} url={u.avatar_url} className="h-10 w-10 text-lg" />
               <div className="flex-1">
@@ -238,7 +265,22 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                   {u.trusted === "approved" && <TrustedBadge className="h-4 w-4" />}
                 </Link>
                 <p className="text-xs text-muted">{label(ROLES, u.role) === "—" ? "إدارة" : label(ROLES, u.role)} · {u.verification === "verified" ? "هوية موثّقة" : u.verification === "pending" ? "مستني توثيق الهوية" : "هوية مش موثّقة"}</p>
+                {u.role !== "admin" && missing.length > 0 && <p className="text-xs text-accent-ink">ناقص: {missing.join("، ")}</p>}
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" dir="ltr">
+                  {phone && <a href={`tel:${phone}`} className="font-bold hover:text-brand">{phone}</a>}
+                  {email && <a href={`mailto:${email}`} className="hover:text-brand">{email}</a>}
+                  {(u.social_links ?? []).map((l: string) => (
+                    <a key={l} href={l} target="_blank" rel="noopener noreferrer nofollow" className="text-muted hover:text-brand">
+                      {l.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)}
+                    </a>
+                  ))}
+                </div>
               </div>
+              {wa && (
+                <a href={wa} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#25D366] px-4 py-2 text-sm font-bold text-black">
+                  واتساب
+                </a>
+              )}
               {u.role !== "admin" && (
                 <form action={setTrusted}>
                   <input type="hidden" name="profile_id" value={u.id} />
@@ -258,7 +300,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 </form>
               )}
             </div>
-          ))}
+            );
+          })}
         </Card>
 
         <Card className="space-y-3">

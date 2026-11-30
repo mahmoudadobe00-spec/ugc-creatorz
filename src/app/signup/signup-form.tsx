@@ -29,16 +29,15 @@ export function SignupForm({ defaultRole }: { defaultRole: string }) {
       <Field label="الاسم" hint="لو براند، اكتب اسمك واسم البراند هتضيفه بعدين.">
         <input name="full_name" required className={inputClass} autoComplete="name" />
       </Field>
-      <Field label="رقم الموبايل" hint="رقم مصري يبدأ بـ 01. مش بيظهر لحد غير الطرف التاني بعد الاتفاق.">
+      <Field label="رقم الموبايل" hint="مصري يبدأ بـ 01، أو بكود دولتك زي +971. مش بيظهر لحد غير الطرف التاني بعد الاتفاق.">
         <input
           name="phone"
           type="tel"
           required
           dir="ltr"
-          inputMode="numeric"
-          pattern="01[0125][0-9]{8}"
-          maxLength={11}
-          placeholder="01XXXXXXXXX"
+          pattern="(01[0125][0-9]{8}|\+[1-9][0-9]{7,14})"
+          maxLength={16}
+          placeholder="01XXXXXXXXX أو +9715XXXXXXXX"
           className={inputClass}
           autoComplete="tel"
         />

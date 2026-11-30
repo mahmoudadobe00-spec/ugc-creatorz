@@ -4,9 +4,10 @@
 import { useActionState, useState } from "react";
 import { createJob, updateJob } from "@/app/jobs/actions";
 import {
-  COLLAB_TYPE, COMPENSATION, CURRENCIES, DIALECT_GROUPS, GOVERNORATES, PAID, JOB_NEED, NICHES, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE,
+  COLLAB_TYPE, COMPENSATION, CURRENCIES, DIALECT_GROUPS, PAID, JOB_NEED, NICHES, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE,
 } from "@/lib/constants";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
+import { LocationOptions } from "@/components/location-options";
 import { ImagesUpload } from "@/components/images-upload";
 
 function Check({ name, label, defaultChecked = false }: { name: string; label: string; defaultChecked?: boolean }) {
@@ -116,10 +117,10 @@ export function JobForm({ userId, job, priceGuide }: { userId: string; job?: any
               {Object.entries(SHOOT_LOCATION).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </Field>
-          <Field label="المحافظة">
+          <Field label="المحافظة أو الدولة">
             <select name="governorate" required defaultValue={j.governorate ?? ""} className={inputClass}>
               <option value="" disabled>اختار</option>
-              {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
+              <LocationOptions />
             </select>
           </Field>
           <Field label="المنطقة">

@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { PersonCard } from "@/components/person";
 import { EmptyState } from "@/components/empty-state";
-import { DIALECT_GROUPS, GOVERNORATES, NICHES } from "@/lib/constants";
+import { LocationOptions } from "@/components/location-options";
+import { DIALECT_GROUPS, NICHES } from "@/lib/constants";
 import { loadPeopleCards } from "@/lib/people";
 
 const TITLES = { creator: "صناع المحتوى", photographer: "المصورين", client: "البراندات" } as const;
@@ -56,9 +57,9 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
 
         <form className="mt-6 flex flex-wrap items-center gap-2 rounded-3xl border border-line bg-card p-3">
           <input type="hidden" name="role" value={role} />
-          <select name="governorate" defaultValue={filters.governorate ?? ""} className={select} aria-label="المحافظة">
-            <option value="">كل المحافظات</option>
-            {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
+          <select name="governorate" defaultValue={filters.governorate ?? ""} className={select} aria-label="المكان">
+            <option value="">كل الأماكن</option>
+            <LocationOptions />
           </select>
           {role === "creator" && (
             <>
@@ -102,7 +103,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
               text={
                 role === "client"
                   ? "سجّل براندك وانشر طلبك، وصناع المحتوى والمصورين يبعتولك عروضهم."
-                  : "إحنا لسه بادئين. سجّل دلوقتي وارفع شغلك عشان تكون من أول اللي البراندات بتشوفهم."
+                  : "سجّل دلوقتي وارفع شغلك، والبراندات هتشوفك هنا."
               }
               href={`/signup?role=${role}`}
               cta={role === "client" ? "سجّل براندك" : "ارفع شغلك"}

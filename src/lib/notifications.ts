@@ -58,8 +58,6 @@ export function describe(type: string, p: Payload): { text: string; href: string
       return { text: "طلب العلامة الزرقاء ماتقبلش المرة دي", href: "/profile/edit" };
     case "trusted_request":
       return { text: "طلب جديد للعلامة الزرقاء", href: "/admin" };
-    case "launch_notice":
-      return { text: "رسالة مهمة: إحنا في مرحلة الانطلاق، اعرف إيه اللي جاي وإزاي حقك محفوظ", href: "/launch" };
     case "verification_rejected":
       return { text: "طلب التوثيق اترفض، ارفع صورة أوضح", href: "/profile/edit" };
     default:

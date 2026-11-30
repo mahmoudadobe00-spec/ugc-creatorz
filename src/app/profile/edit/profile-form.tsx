@@ -3,9 +3,10 @@
 import { useActionState } from "react";
 import { saveProfile } from "@/app/profile/actions";
 import {
-  CONTENT_TYPES, CURRENCIES, DIALECT_GROUPS, GOVERNORATES, LOOK_TAGS, NICHES, PHOTO_SERVICES, TRANSPORT,
+  CONTENT_TYPES, CURRENCIES, DIALECT_GROUPS, LOCATIONS, LOOK_TAGS, NICHES, PHOTO_SERVICES, TRANSPORT,
 } from "@/lib/constants";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
+import { LocationOptions } from "@/components/location-options";
 import { PhotoUpload } from "@/components/photo-upload";
 import { PLATFORMS, platformOfUrl } from "@/lib/social";
 import { PlatformIcon } from "@/components/social-links";
@@ -149,13 +150,13 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
           <textarea name="bio" defaultValue={initial.bio ?? ""} rows={3} className={inputClass} />
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="المحافظة">
+          <Field label="المحافظة أو الدولة" hint="لو برّه مصر، اختار دولتك واكتب مدينتك في المنطقة.">
             <select name="governorate" defaultValue={initial.governorate ?? ""} required className={inputClass}>
               <option value="" disabled>اختار</option>
-              {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
+              <LocationOptions />
             </select>
           </Field>
-          <Field label="المنطقة">
+          <Field label="المنطقة أو المدينة">
             <input name="area" defaultValue={initial.area ?? ""} className={inputClass} placeholder="مثلًا: مدينة نصر" />
           </Field>
         </div>
@@ -260,9 +261,9 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
               <input name="free_revisions" type="number" min={0} defaultValue={initial.free_revisions} className={inputClass} />
             </Field>
           </div>
-          <Toggle name="accepts_travel" label="بقبل السفر لمحافظة تانية" checked={initial.accepts_travel} />
-          <Field label="المحافظات اللي بتقبل تسافر لها">
-            <CheckGroup name="travel_governorates" options={GOVERNORATES} selected={initial.travel_governorates} />
+          <Toggle name="accepts_travel" label="بقبل السفر لمحافظة أو دولة تانية" checked={initial.accepts_travel} />
+          <Field label="الأماكن اللي بتقبل تسافر لها">
+            <CheckGroup name="travel_governorates" options={LOCATIONS} selected={initial.travel_governorates} />
           </Field>
           <Field label="زيادة السفر (بنفس العملة)">
             <input name="travel_fee" type="number" min={0} defaultValue={initial.travel_fee ?? ""} className={inputClass} />

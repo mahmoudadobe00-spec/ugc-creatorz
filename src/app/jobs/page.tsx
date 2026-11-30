@@ -3,7 +3,8 @@ import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { JobCard, JOB_CARD_SELECT } from "@/components/job-card";
 import { EmptyState } from "@/components/empty-state";
-import { GOVERNORATES, JOB_NEED, NICHES, PAID, urgentCutoff } from "@/lib/constants";
+import { LocationOptions } from "@/components/location-options";
+import { JOB_NEED, NICHES, PAID, urgentCutoff } from "@/lib/constants";
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v ? v : undefined);
 const select = "rounded-full border border-line bg-surface px-4 py-3 outline-none focus:border-brand";
@@ -52,9 +53,9 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
             <option value="">كل الأنواع</option>
             {Object.entries(JOB_NEED).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
-          <select name="governorate" defaultValue={governorate ?? ""} className={select} aria-label="المحافظة">
-            <option value="">كل المحافظات</option>
-            {GOVERNORATES.map((g) => <option key={g}>{g}</option>)}
+          <select name="governorate" defaultValue={governorate ?? ""} className={select} aria-label="المكان">
+            <option value="">كل الأماكن</option>
+            <LocationOptions />
           </select>
           <select name="niche" defaultValue={niche ?? ""} className={select} aria-label="المجال">
             <option value="">كل المجالات</option>
@@ -86,8 +87,8 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
           ) : (
             <EmptyState
               className="mt-10"
-              title="كن أول براند ينشر طلب"
-              text="إحنا لسه بادئين، وأول الطلبات هتاخد كل انتباه صناع المحتوى والمصورين. النشر ببلاش و0% عمولة."
+              title="مفيش طلبات مفتوحة دلوقتي"
+              text="انشر طلبك وصناع المحتوى والمصورين يبعتولك عروضهم. النشر ببلاش و0% عمولة."
               href={user ? "/jobs/new" : "/signup?role=client"}
               cta="انشر طلبك"
             />

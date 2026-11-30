@@ -1,16 +1,6 @@
-import type { Metadata } from "next";
-import { SiteHeader } from "@/components/site-header";
-import { LaunchMessage } from "@/components/launch-message";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "رسالة مهمة | UGC Creatorz" };
-
+// The launch-phase message is gone; old links land on the home page.
 export default function LaunchPage() {
-  return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16">
-        <LaunchMessage />
-      </main>
-    </>
-  );
+  redirect("/");
 }

@@ -17,8 +17,11 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
   if (!(role in ROLES)) return { error: "اختار نوع الحساب." };
   if (password.length < 8) return { error: "الباسورد لازم يكون 8 حروف أو أكتر." };
   if (form.get("accept_terms") !== "on") return { error: "لازم توافق على الشروط والخصوصية." };
-  const phone = String(form.get("phone") ?? "").replace(/[\s-]/g, "").replace(/^\+?20/, "0");
-  if (!/^01[0125][0-9]{8}$/.test(phone)) return { error: "اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)." };
+  // An Egyptian number (01…) or any international number with its country code (+971…).
+  const raw = String(form.get("phone") ?? "").replace(/[\s()-]/g, "").replace(/^00/, "+");
+  const phone = /^\+?20(1[0125][0-9]{8})$/.test(raw) ? raw.replace(/^\+?20/, "0") : raw;
+  if (!/^01[0125][0-9]{8}$/.test(phone) && !/^\+[1-9][0-9]{7,14}$/.test(phone))
+    return { error: "اكتب رقم موبايل صحيح: مصري يبدأ بـ 01، أو دولي بكود الدولة زي +971…" };
 
   const origin = (await headers()).get("origin");
   const supabase = await createClient();

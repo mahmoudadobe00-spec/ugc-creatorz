@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, currentUser } from "@/lib/supabase/server";
-import { COLLAB_TYPE, COMPENSATION, CURRENCIES, GOVERNORATES, JOB_NEED, PAID, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE } from "@/lib/constants";
+import { COLLAB_TYPE, LOCATIONS, COMPENSATION, CURRENCIES, JOB_NEED, PAID, PRODUCT_DELIVERY, SHOOT_LOCATION, TRANSPORT, USAGE } from "@/lib/constants";
 import type { FormState } from "@/app/auth/actions";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
@@ -38,7 +38,7 @@ function parseJob(form: FormData, userId: string, keepImages: string[] = []): { 
 
   if (!title || !product || !deliverables) return { error: "اكتب العنوان والمنتج والمطلوب تسليمه." };
   if (!need || !location) return { error: "اختار نوع المطلوب ومكان التصوير." };
-  if (!governorate || !(GOVERNORATES as readonly string[]).includes(governorate)) return { error: "اختار المحافظة." };
+  if (!governorate || !(LOCATIONS as readonly string[]).includes(governorate)) return { error: "اختار المحافظة أو الدولة." };
   if (budgetMin == null || budgetMax == null || budgetMin <= 0 || budgetMax < budgetMin) {
     return { error: "الميزانية لازم تكون أرقام، والحد الأقصى أكبر من أو يساوي الحد الأدنى." };
   }
