@@ -38,18 +38,26 @@ export const CreatorStory = () => (
       </div>
     </div>
 
-    <div style={{ position: "absolute", top: 860, left: 70, width: 940, transform: "rotate(-3deg)" }}>
-      <div style={{ borderRadius: 32, overflow: "hidden", border: `4px solid ${LIME}`, boxShadow: `0 40px 90px rgba(0,0,0,.7), 0 0 120px ${LIME}30` }}>
-        <Img src={staticFile("story/toqa-card.png")} style={{ width: "100%", display: "block" }} />
+    {/* Real accounts on the site: creators and brands, as their own share cards. */}
+    <div style={{ position: "absolute", top: 830, left: 70, width: 940 }}>
+      <div style={{ textAlign: "center", marginBottom: 22 }}>
+        <span style={{ background: LIME, color: "#0e0e0e", fontFamily: BODY, fontWeight: 700, fontSize: 26, padding: "10px 26px", borderRadius: 999 }}>
+          صناع محتوى وبراندات حقيقيين على المنصة ✓
+        </span>
       </div>
-      <span
-        style={{
-          position: "absolute", right: 30, top: -28, background: LIME, color: "#0e0e0e", fontFamily: BODY, fontWeight: 700, fontSize: 26,
-          padding: "10px 24px", borderRadius: 999, boxShadow: "0 12px 30px rgba(0,0,0,.5)",
-        }}
-      >
-        بروفايل حقيقي على المنصة ✓
-      </span>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+        {["toqa-card.png", "rio-card.png", "shrouk-card.png", "youssef-card.png"].map((f, i) => (
+          <div
+            key={f}
+            style={{
+              borderRadius: 22, overflow: "hidden", border: `3px solid ${i === 0 ? LIME : "#ffffff30"}`,
+              boxShadow: "0 24px 50px rgba(0,0,0,.6)", transform: `rotate(${i % 2 === 0 ? -1.5 : 1.5}deg)`,
+            }}
+          >
+            <Img src={staticFile(`story/${f}`)} style={{ width: "100%", display: "block" }} />
+          </div>
+        ))}
+      </div>
     </div>
 
     <div style={{ position: "absolute", top: 1420, left: 0, right: 0, display: "flex", justifyContent: "center", gap: 16 }}>
