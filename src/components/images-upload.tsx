@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { shrinkImage } from "@/lib/shrink-image";
+import { shrinkImage, uploadErrorMessage } from "@/lib/shrink-image";
 
 // Several photos (product, references, mood) for a job. Uploads to media/<userId>/,
 // and sends each public URL as a hidden "images" field.
@@ -24,11 +24,11 @@ export function ImagesUpload({ userId, max = 6, initial = [] }: { userId: string
       try {
         const blob = await shrinkImage(file, 1600);
         const path = `${userId}/job-${Date.now()}-${i}.webp`;
-        const { error: upErr } = await supabase.storage.from("media").upload(path, blob, { contentType: "image/webp" });
+        const { error: upErr } = await supabase.storage.from("media").upload(path, blob, { contentType: blob.type });
         if (upErr) throw upErr;
         added.push(supabase.storage.from("media").getPublicUrl(path).data.publicUrl);
-      } catch {
-        setError("فيه صورة مترفعتش. جرّب تاني.");
+      } catch (e) {
+        setError(`فيه صورة مترفعتش: ${uploadErrorMessage(e)}`);
       }
     }
     setUrls((u) => [...u, ...added]);

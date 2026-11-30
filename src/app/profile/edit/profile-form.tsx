@@ -295,10 +295,12 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
         )}
       </Card>
 
-      <ErrorNote message={state?.error} />
-      <button disabled={pending} className={`${buttonClass} w-full sm:w-auto`}>
-        {pending ? "جاري الحفظ..." : "احفظ البيانات"}
-      </button>
+      <div className="sticky bottom-20 z-20 space-y-2 rounded-2xl border border-line bg-surface/95 p-3 shadow-lg backdrop-blur md:bottom-4">
+        <ErrorNote message={state?.error} />
+        <button disabled={pending} className={`${buttonClass} w-full sm:w-auto`}>
+          {pending ? "جاري الحفظ..." : "احفظ البيانات"}
+        </button>
+      </div>
     </form>
   );
 }

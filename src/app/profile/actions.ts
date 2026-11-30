@@ -51,6 +51,22 @@ export async function requestTrusted(_: FormState, form: FormData): Promise<Form
   return undefined;
 }
 
+// Saves a new profile or cover photo the moment it's uploaded, so it isn't lost if the form is never submitted.
+export async function savePhoto(kind: "avatar" | "cover", url: string): Promise<{ error?: string }> {
+  const user = await currentUser();
+  if (!user) return { error: "الجلسة انتهت. سجّل دخول تاني." };
+  const ownPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${user.id}/`;
+  if (!url.startsWith(ownPrefix) || (kind !== "avatar" && kind !== "cover")) return { error: "الصورة لازم تترفع من هنا." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update(kind === "avatar" ? { avatar_url: url } : { cover_url: url, cover_position: 50 })
+    .eq("id", user.id);
+  if (error) return { error: "الصورة اترفعت بس مقدرناش نحفظها. دوس احفظ البيانات تحت." };
+  revalidatePath(`/u/${user.id}`);
+  return {};
+}
+
 export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await createClient();
   const user = await currentUser();

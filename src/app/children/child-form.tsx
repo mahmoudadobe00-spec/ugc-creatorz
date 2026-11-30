@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useActionState, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { shrinkImage } from "@/lib/shrink-image";
+import { shrinkImage, uploadErrorMessage } from "@/lib/shrink-image";
 import { saveChild } from "./actions";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
 import { LOOK_TAGS } from "@/lib/constants";
@@ -23,12 +23,12 @@ function ChildPhoto({ userId, initialPath, initialPreview }: { userId: string; i
     try {
       const blob = await shrinkImage(file, 600);
       const p = `${userId}/child-${Date.now()}.webp`;
-      const { error } = await createClient().storage.from("child-media").upload(p, blob, { contentType: "image/webp" });
+      const { error } = await createClient().storage.from("child-media").upload(p, blob, { contentType: blob.type });
       if (error) throw error;
       setPath(p);
       setPreview(URL.createObjectURL(blob));
-    } catch {
-      setErr("مقدرناش نرفع الصورة. جرّب تاني.");
+    } catch (e) {
+      setErr(uploadErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -71,11 +71,11 @@ export function ChildForm({
     try {
       const blob = await shrinkImage(file, 1800);
       const path = `${userId}/child-cert-${Date.now()}.webp`;
-      const { error } = await createClient().storage.from("ids").upload(path, blob, { contentType: "image/webp" });
+      const { error } = await createClient().storage.from("ids").upload(path, blob, { contentType: blob.type });
       if (error) throw error;
       setCert(path);
-    } catch {
-      setCertErr("مقدرناش نرفع الصورة. جرّب تاني.");
+    } catch (e) {
+      setCertErr(uploadErrorMessage(e));
     } finally {
       setBusy(false);
     }

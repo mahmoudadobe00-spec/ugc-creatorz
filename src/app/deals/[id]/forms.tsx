@@ -3,7 +3,7 @@
 
 import { useActionState, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { shrinkImage } from "@/lib/shrink-image";
+import { shrinkImage, uploadErrorMessage } from "@/lib/shrink-image";
 import { leaveReview, logPayment, openDispute } from "@/app/deals/actions";
 import { buttonClass, ErrorNote, Field, inputClass } from "@/components/ui";
 import { currencyName } from "@/lib/constants";
@@ -35,11 +35,11 @@ export function PaymentForm({
       const blob = await shrinkImage(file, 1600);
       const path = `${dealId}/${userId}-${Date.now()}.webp`;
       const supabase = createClient();
-      const { error } = await supabase.storage.from("receipts").upload(path, blob, { contentType: "image/webp" });
+      const { error } = await supabase.storage.from("receipts").upload(path, blob, { contentType: blob.type });
       if (error) throw error;
       setReceipt({ path, preview: URL.createObjectURL(blob) });
-    } catch {
-      setUploadError("مقدرناش نرفع الوصل. جرّب صورة تانية.");
+    } catch (e) {
+      setUploadError(uploadErrorMessage(e));
     } finally {
       setUploading(false);
     }

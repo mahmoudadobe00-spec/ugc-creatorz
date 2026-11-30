@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { shrinkImage } from "@/lib/shrink-image";
+import { shrinkImage, uploadErrorMessage } from "@/lib/shrink-image";
+import { savePhoto } from "@/app/profile/actions";
 
 // Shrinks the picked image in the browser (keeps storage small), uploads it to
 // media/<userId>/..., and puts the public URL in a hidden input for the form.
@@ -21,11 +22,13 @@ export function PhotoUpload({
   const [position, setPosition] = useState(initialPosition);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     setError("");
+    setSaved(false);
     if (!file.type.startsWith("image/")) return setError("اختار صورة.");
     setBusy(true);
     try {
@@ -33,11 +36,15 @@ export function PhotoUpload({
       setPosition(50);
       const supabase = createClient();
       const path = `${userId}/${kind}-${Date.now()}.webp`;
-      const { error: upErr } = await supabase.storage.from("media").upload(path, blob, { contentType: "image/webp" });
+      const { error: upErr } = await supabase.storage.from("media").upload(path, blob, { contentType: blob.type });
       if (upErr) throw upErr;
-      setUrl(supabase.storage.from("media").getPublicUrl(path).data.publicUrl);
-    } catch {
-      setError("مقدرناش نرفع الصورة. جرّب صورة تانية.");
+      const publicUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
+      setUrl(publicUrl);
+      const saved = await savePhoto(kind, publicUrl);
+      if (saved.error) setError(saved.error);
+      else setSaved(true);
+    } catch (e) {
+      setError(uploadErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -67,6 +74,7 @@ export function PhotoUpload({
         <input type="hidden" name={name} value={url} />
         <input type="hidden" name="cover_position" value={position} />
         {error && <span className="block text-sm text-red-300">{error}</span>}
+      {saved && <span className="block text-sm text-brand">✓ الصورة اتحفظت</span>}
       </div>
     );
   }
@@ -87,6 +95,7 @@ export function PhotoUpload({
       </div>
       <input type="hidden" name={name} value={url} />
       {error && <span className="block text-sm text-red-300">{error}</span>}
+      {saved && <span className="block text-sm text-brand">✓ الصورة اتحفظت</span>}
     </div>
   );
 }

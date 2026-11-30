@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { shrinkImage } from "@/lib/shrink-image";
+import { shrinkImage, uploadErrorMessage } from "@/lib/shrink-image";
 import { requestVerification } from "@/app/profile/actions";
 import { buttonClass, Card, ErrorNote } from "@/components/ui";
 
@@ -27,11 +27,11 @@ export function VerifyBox({ userId, status }: { userId: string; status: string }
     try {
       const blob = await shrinkImage(file, 1800);
       const p = `${userId}/id-${Date.now()}.webp`;
-      const { error } = await createClient().storage.from("ids").upload(p, blob, { contentType: "image/webp" });
+      const { error } = await createClient().storage.from("ids").upload(p, blob, { contentType: blob.type });
       if (error) throw error;
       setPath(p);
-    } catch {
-      setErr("مقدرناش نرفع الصورة. جرّب تاني.");
+    } catch (e) {
+      setErr(uploadErrorMessage(e));
     } finally {
       setBusy(false);
     }
