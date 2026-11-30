@@ -1,3 +1,6 @@
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+
 // Turns a portfolio link into a platform name and, when possible, a thumbnail image.
 
 export function platformOf(url: string): string {
@@ -45,11 +48,32 @@ export async function thumbnailOf(url: string): Promise<string | null> {
 // The address is typed by users, so only public https hosts are fetched, with a short timeout and a size cap.
 const PRIVATE_HOST = /^(localhost|.*\.(local|internal|localhost)|\d+\.\d+\.\d+\.\d+|\[.*\])$/i;
 
+// Every address the name points to must be on the public internet (no loopback, private, link-local or carrier ranges).
+function privateIp(ip: string): boolean {
+  const v4 = ip.replace(/^::ffff:/i, "");
+  if (isIP(v4) === 4) {
+    const [a, b] = v4.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
+  }
+  const v6 = ip.toLowerCase();
+  return v6 === "::" || v6 === "::1" || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith("::ffff:");
+}
+
+async function publicHost(host: string): Promise<boolean> {
+  try {
+    const addrs = await lookup(host.replace(/\.$/, ""), { all: true });
+    return addrs.length > 0 && !addrs.some((a) => privateIp(a.address));
+  } catch {
+    return false;
+  }
+}
+
 async function pageImage(url: string): Promise<string | null> {
   try {
     let target = new URL(url);
     for (let hop = 0; hop < 3; hop++) {
-      if (target.protocol !== "https:" || PRIVATE_HOST.test(target.hostname)) return null;
+      if (target.protocol !== "https:" || PRIVATE_HOST.test(target.hostname.replace(/\.$/, "")) || !(await publicHost(target.hostname))) return null;
       const res = await fetch(target, {
         redirect: "manual",
         headers: { "user-agent": "Mozilla/5.0 (compatible; UGCCreatorzBot/1.0; +https://ugccreatorz.com)", accept: "text/html" },
