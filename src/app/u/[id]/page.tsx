@@ -119,7 +119,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-16">
         <div className="relative h-44 overflow-hidden rounded-[2rem] bg-accent md:h-60">
           {isWebUrl(profile.cover_url) ? (
-            <img src={profile.cover_url} alt="" className="h-full w-full object-cover" />
+            <img src={profile.cover_url} alt="" className="h-full w-full object-cover" style={{ objectPosition: `center ${profile.cover_position ?? 50}%` }} />
           ) : (
             <>
               <div className="absolute -left-10 -top-16 h-64 w-64 rounded-full bg-brand" />

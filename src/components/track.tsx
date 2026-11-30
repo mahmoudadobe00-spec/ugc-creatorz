@@ -17,6 +17,8 @@ export function Track() {
   const pathname = usePathname();
 
   useEffect(() => {
+    // Automated browsers (link checkers, crawlers) aren't visitors.
+    if (navigator.webdriver) return;
     try {
       const params = new URLSearchParams(location.search);
       const first = !sessionStorage.getItem("ugc_s");

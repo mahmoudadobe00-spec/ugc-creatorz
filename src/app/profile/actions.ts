@@ -90,6 +90,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   const update: Record<string, unknown> = {
     avatar_url: avatarUrl,
     cover_url: coverUrl,
+    cover_position: Math.min(100, Math.max(0, Math.round(Number(form.get("cover_position") ?? 50)) || 0)),
     full_name: fullName,
     bio: text(form, "bio"),
     governorate,

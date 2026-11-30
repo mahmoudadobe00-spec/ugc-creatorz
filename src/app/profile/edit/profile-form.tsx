@@ -18,6 +18,7 @@ export type ProfileInitial = {
   role: string;
   avatar_url: string | null;
   cover_url: string | null;
+  cover_position?: number | null;
   starting_price: number | null;
   price_currency: string | null;
   full_name: string;
@@ -139,10 +140,8 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
     <form action={action} className="space-y-6">
       <Card className="space-y-5">
         <h2 className="text-lg font-bold">البيانات الأساسية</h2>
-        <div className="grid gap-5 sm:grid-cols-[auto_1fr]">
-          <PhotoUpload userId={initial.id} kind="avatar" name="avatar_url" initialUrl={initial.avatar_url} label="صورة البروفايل" />
-          <PhotoUpload userId={initial.id} kind="cover" name="cover_url" initialUrl={initial.cover_url} label="صورة الغلاف" />
-        </div>
+        <PhotoUpload userId={initial.id} kind="avatar" name="avatar_url" initialUrl={initial.avatar_url} label="صورة البروفايل" />
+        <PhotoUpload userId={initial.id} kind="cover" name="cover_url" initialUrl={initial.cover_url} initialPosition={initial.cover_position ?? 50} label="صورة الغلاف" />
         <Field label="الاسم">
           <input name="full_name" defaultValue={initial.full_name} required className={inputClass} />
         </Field>

@@ -8,15 +8,17 @@ import { shrinkImage } from "@/lib/shrink-image";
 // media/<userId>/..., and puts the public URL in a hidden input for the form.
 
 export function PhotoUpload({
-  userId, kind, name, initialUrl, label,
+  userId, kind, name, initialUrl, label, initialPosition = 50,
 }: {
   userId: string;
   kind: "avatar" | "cover";
   name: string;
   initialUrl: string | null;
   label: string;
+  initialPosition?: number;
 }) {
   const [url, setUrl] = useState(initialUrl ?? "");
+  const [position, setPosition] = useState(initialPosition);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,6 +30,7 @@ export function PhotoUpload({
     setBusy(true);
     try {
       const blob = await shrinkImage(file, kind === "avatar" ? 600 : 1600);
+      setPosition(50);
       const supabase = createClient();
       const path = `${userId}/${kind}-${Date.now()}.webp`;
       const { error: upErr } = await supabase.storage.from("media").upload(path, blob, { contentType: "image/webp" });
@@ -41,6 +44,32 @@ export function PhotoUpload({
   }
 
   const isAvatar = kind === "avatar";
+  if (!isAvatar) {
+    // The cover preview has the banner's shape, so what you see here is what shows on the profile.
+    return (
+      <div className="space-y-2">
+        <span className="block text-sm font-medium">{label}</span>
+        <div className="relative h-32 w-full overflow-hidden rounded-2xl border border-line bg-surface sm:h-40">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {url && <img src={url} alt="" className="h-full w-full object-cover" style={{ objectPosition: `center ${position}%` }} />}
+          <label className="absolute bottom-3 left-3 cursor-pointer rounded-full bg-black/70 px-4 py-2 text-sm text-white hover:bg-black/85">
+            {busy ? "جاري الرفع..." : url ? "غيّر الغلاف" : "ارفع غلاف"}
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={onPick} disabled={busy} className="sr-only" />
+          </label>
+        </div>
+        {url && (
+          <label className="flex items-center gap-3 text-sm text-muted">
+            <span className="shrink-0">مكان الصورة: فوق</span>
+            <input type="range" min={0} max={100} value={position} onChange={(e) => setPosition(Number(e.target.value))} className="w-full accent-[var(--color-brand)]" />
+            <span className="shrink-0">تحت</span>
+          </label>
+        )}
+        <input type="hidden" name={name} value={url} />
+        <input type="hidden" name="cover_position" value={position} />
+        {error && <span className="block text-sm text-red-300">{error}</span>}
+      </div>
+    );
+  }
   return (
     <div className="space-y-2">
       <span className="block text-sm font-medium">{label}</span>
