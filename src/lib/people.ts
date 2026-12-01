@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CardPerson } from "@/components/person";
+import { NICHES, PROVIDER_ROLES, SPECIALISTS } from "@/lib/constants";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -11,6 +12,7 @@ export type PeopleFilters = {
   dialect?: string;
   verifiedOnly?: boolean;
   limit?: number;
+  ids?: string[];
 };
 
 // Loads profiles for cards, with their average rating and number of work samples.
@@ -28,6 +30,7 @@ export async function loadPeopleCards(supabase: SupabaseClient, f: PeopleFilters
 
   let q = supabase.from("profiles").select(select).eq("role", f.role).eq("is_banned", false)
     .order("verification", { ascending: false }).limit(f.limit ?? 60);
+  if (f.ids) q = q.in("id", f.ids);
   if (f.governorate) q = q.eq("governorate", f.governorate);
   if (f.verifiedOnly) q = q.eq("verification", "verified");
   if (f.role === "creator" && f.niche) q = q.contains("creator_details.niches", [f.niche]);
@@ -70,4 +73,49 @@ export async function loadPeopleCards(supabase: SupabaseClient, f: PeopleFilters
       lastSeen: r.last_seen_at,
     };
   });
+}
+
+// Words people type when they look for each kind of provider.
+const ROLE_WORDS: Record<string, string[]> = {
+  creator: ["صانع", "صناع", "محتوى", "ugc", "كريتور"],
+  photographer: ["مصور", "تصوير", "فوتو"],
+  scriptwriter: ["سكريبت", "كاتب", "كتاب", "هوك"],
+  copywriter: ["كوبي", "كابشن", "إعلان"],
+  editor: ["مونتير", "مونتاج", "ايديت", "إيديت", "موشن"],
+  voiceover: ["فويس", "صوت", "تعليق", "دوبلاج"],
+  designer: ["مصمم", "تصميم", "جرافيك"],
+};
+const SKILLS = Object.values(SPECIALISTS).flatMap((s) => s.skills);
+// Either one contains the other, so "مون" finds "مونتير" and "مونتاج ريلز" finds "مونتاج".
+const near = (a: string, b: string) => a.includes(b) || (b.length >= 3 && b.includes(a) && a.length >= 3);
+
+// Providers matching a search by name, specialty, niche or skill; verified and trusted first.
+export async function searchPeople(supabase: SupabaseClient, raw: string): Promise<CardPerson[]> {
+  // Characters that would break the filter syntax are dropped.
+  const q = raw.replace(/[%,()*\\"]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  if (!q) return [];
+
+  const roles = Object.keys(ROLE_WORDS).filter((r) => ROLE_WORDS[r].some((w) => near(q, w)));
+  const niches = NICHES.filter((n) => near(n, q) || near(q, n));
+  const skills = SKILLS.filter((s) => near(s.toLowerCase(), q) || near(q, s.toLowerCase()));
+  const none = Promise.resolve({ data: [] as any[] });
+
+  const [byName, byRole, byNiche, bySkill] = await Promise.all([
+    supabase.from("profiles").select("id, role").in("role", PROVIDER_ROLES).eq("is_banned", false)
+      .or(`full_name.ilike.%${q}%,brand_name.ilike.%${q}%`).limit(60),
+    roles.length ? supabase.from("profiles").select("id, role").in("role", roles).eq("is_banned", false).limit(60) : none,
+    niches.length ? supabase.from("creator_details").select("profile_id").overlaps("niches", niches).limit(60) : none,
+    skills.length ? supabase.from("profiles").select("id, role").in("role", PROVIDER_ROLES).eq("is_banned", false).overlaps("skills", skills).limit(60) : none,
+  ]);
+
+  const byRoleIds = new Map<string, string[]>();
+  const add = (id: string, role: string) => {
+    const list = byRoleIds.get(role) ?? [];
+    if (!list.includes(id)) byRoleIds.set(role, [...list, id]);
+  };
+  for (const r of [...(byName.data ?? []), ...(byRole.data ?? []), ...(bySkill.data ?? [])] as any[]) add(r.id, r.role);
+  for (const r of (byNiche.data ?? []) as any[]) add(r.profile_id, "creator");
+
+  const groups = await Promise.all([...byRoleIds].map(([role, ids]) => loadPeopleCards(supabase, { role, ids })));
+  return groups.flat().sort((a, b) => Number(!!b.trusted) - Number(!!a.trusted) || Number(b.verified) - Number(a.verified));
 }

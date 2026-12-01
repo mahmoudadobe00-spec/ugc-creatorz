@@ -5,7 +5,7 @@ import { PersonCard } from "@/components/person";
 import { EmptyState } from "@/components/empty-state";
 import { LocationOptions } from "@/components/location-options";
 import { DIALECT_GROUPS, NICHES, SPECIALISTS } from "@/lib/constants";
-import { loadPeopleCards } from "@/lib/people";
+import { loadPeopleCards, searchPeople } from "@/lib/people";
 
 const TITLES: Record<string, string> = {
   creator: "صناع المحتوى",
@@ -36,8 +36,12 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
     verifiedOnly: one(sp.verified) === "1",
   };
 
+  const q = one(sp.q)?.trim() ?? "";
   const supabase = await createClient();
-  const people = await loadPeopleCards(supabase, filters);
+  // A search shows its matches; with none, it still shows creators instead of an empty page.
+  const found = q ? await searchPeople(supabase, q) : null;
+  const people = found?.length ? found : await loadPeopleCards(supabase, q ? { role: "creator" } : filters);
+  const noMatch = !!q && !found?.length;
 
   return (
     <>
@@ -45,8 +49,8 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-5xl md:text-6xl">{TITLES[role]}</h1>
-            <p className="mt-2 text-muted">{SUBTITLES[role]}</p>
+            <h1 className="text-5xl md:text-6xl">{q ? `نتايج «${q}»` : TITLES[role]}</h1>
+            <p className="mt-2 text-muted">{q ? (noMatch ? `مفيش نتايج لـ «${q}». دول صناع محتوى ممكن يناسبوك:` : `${people.length} نتيجة`) : SUBTITLES[role]}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(TITLES) as BrowseRole[]).map((r) => (
@@ -61,6 +65,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
           </div>
         </div>
 
+        {!q && (
         <form className="mt-6 flex flex-wrap items-center gap-2 rounded-3xl border border-line bg-card p-3">
           <input type="hidden" name="role" value={role} />
           <select name="governorate" defaultValue={filters.governorate ?? ""} className={select} aria-label="المكان">
@@ -94,8 +99,9 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
           </label>
           <button className="mr-auto rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">بحث</button>
         </form>
+        )}
 
-        <p className="mt-4 text-sm text-muted">{people.length} نتيجة</p>
+        {!q && <p className="mt-4 text-sm text-muted">{people.length} نتيجة</p>}
         <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {people.map((p) => <PersonCard key={p.id} p={p} />)}
         </div>
