@@ -68,10 +68,17 @@ export async function savePhoto(kind: "avatar" | "cover", url: string): Promise<
   return {};
 }
 
+const previewTries = new Map<string, number[]>();
+
 // The preview of a work link while it's being added: platform name and thumbnail.
 export async function previewWork(url: string): Promise<{ platform: string; thumb: string | null }> {
   const user = await currentUser();
   if (!user || !/^https:\/\/\S+$/i.test(url) || url.length > 500) return { platform: "لينك", thumb: null };
+  // At most 40 previews per user every 10 minutes.
+  const now = Date.now();
+  const recent = (previewTries.get(user.id) ?? []).filter((t) => now - t < 6e5);
+  if (recent.length >= 40) return { platform: platformOf(url), thumb: null };
+  previewTries.set(user.id, [...recent, now]);
   return { platform: platformOf(url), thumb: await thumbnailOf(url).catch(() => null) };
 }
 

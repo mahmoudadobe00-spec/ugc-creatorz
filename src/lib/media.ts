@@ -1,5 +1,6 @@
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { lookup as dnsLookup, type LookupAddress } from "node:dns";
+import { request } from "node:https";
+import { isIP, type LookupFunction } from "node:net";
 
 // Turns a portfolio link into a platform name and, when possible, a thumbnail image.
 
@@ -65,42 +66,65 @@ function privateIp(ip: string): boolean {
   return v6 === "::" || v6 === "::1" || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith("::ffff:");
 }
 
-async function publicHost(host: string): Promise<boolean> {
-  try {
-    const addrs = await lookup(host.replace(/\.$/, ""), { all: true });
-    return addrs.length > 0 && !addrs.some((a) => privateIp(a.address));
-  } catch {
-    return false;
-  }
+// The connection itself goes only to an address that was checked as public,
+// so a name that resolves differently later (DNS rebinding) still can't reach an internal one.
+const safeLookup: LookupFunction = (host, options, callback) => {
+  dnsLookup(host, { ...options, all: true }, (err, addrs: LookupAddress[]) => {
+    if (err) return callback(err, "", 4);
+    const list = addrs ?? [];
+    if (!list.length || list.some((a) => privateIp(a.address))) return callback(new Error("private address"), "", 4);
+    if ((options as { all?: boolean }).all) return (callback as unknown as (e: null, a: LookupAddress[]) => void)(null, list);
+    callback(null, list[0].address, list[0].family);
+  });
+};
+
+// GET a public https page through safeLookup; resolves with status, headers and up to `max` bytes of body.
+function getPinned(url: URL, max: number): Promise<{ status: number; location: string | null; type: string; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      url,
+      {
+        method: "GET",
+        lookup: safeLookup,
+        headers: { "user-agent": "Mozilla/5.0 (compatible; UGCCreatorzBot/1.0; +https://ugccreatorz.com)", accept: "text/html" },
+        timeout: 3000,
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        const location = typeof res.headers.location === "string" ? res.headers.location : null;
+        const type = String(res.headers["content-type"] ?? "");
+        if (status >= 300 || !type.includes("text/html")) {
+          res.destroy();
+          return resolve({ status, location, type, body: "" });
+        }
+        let body = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk: string) => {
+          body += chunk;
+          if (body.length >= max || body.includes("</head>")) res.destroy();
+        });
+        res.on("close", () => resolve({ status, location, type, body }));
+        res.on("error", () => resolve({ status, location, type, body }));
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", reject);
+    req.end();
+  });
 }
 
 async function pageImage(url: string): Promise<string | null> {
   try {
     let target = new URL(url);
     for (let hop = 0; hop < 3; hop++) {
-      if (target.protocol !== "https:" || PRIVATE_HOST.test(target.hostname.replace(/\.$/, "")) || !(await publicHost(target.hostname))) return null;
-      const res = await fetch(target, {
-        redirect: "manual",
-        headers: { "user-agent": "Mozilla/5.0 (compatible; UGCCreatorzBot/1.0; +https://ugccreatorz.com)", accept: "text/html" },
-        next: { revalidate: 86400 },
-        signal: AbortSignal.timeout(3000),
-      });
-      if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-        target = new URL(res.headers.get("location")!, target);
+      if (target.protocol !== "https:" || PRIVATE_HOST.test(target.hostname.replace(/\.$/, ""))) return null;
+      const res = await getPinned(target, 300_000);
+      if (res.status >= 300 && res.status < 400 && res.location) {
+        target = new URL(res.location, target);
         continue;
       }
-      if (!res.ok || !(res.headers.get("content-type") ?? "").includes("text/html") || !res.body) return null;
-      // The preview tags sit in the page head: read at most the first 300 KB.
-      const reader = res.body.getReader();
-      let html = "";
-      const decoder = new TextDecoder();
-      while (html.length < 300_000) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        html += decoder.decode(value, { stream: true });
-        if (html.includes("</head>")) break;
-      }
-      reader.cancel().catch(() => {});
+      if (res.status !== 200 || !res.type.includes("text/html")) return null;
+      const html = res.body;
       const tag = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image)["'][^>]*>/i)?.[0];
       const content = tag?.match(/content=["']([^"']+)["']/i)?.[1]?.replace(/&amp;/g, "&");
       if (!content) return null;

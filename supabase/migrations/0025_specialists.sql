@@ -30,9 +30,9 @@ begin
   other := case when c.user_a = me then c.user_b else c.user_a end;
   select role into my_role from profiles where id = me;
   select role into other_role from profiles where id = other;
-  if my_role = 'client' and other_role::text not in ('client', 'guardian', 'admin') then
+  if my_role = 'client' and other_role::text in ('creator', 'photographer', 'scriptwriter', 'copywriter', 'editor', 'voiceover', 'designer') then
     v_client := me; v_provider := other;
-  elsif other_role = 'client' and my_role::text not in ('client', 'guardian', 'admin') then
+  elsif other_role = 'client' and my_role::text in ('creator', 'photographer', 'scriptwriter', 'copywriter', 'editor', 'voiceover', 'designer') then
     v_client := other; v_provider := me;
   else
     raise exception 'offers are between a client and a provider';
