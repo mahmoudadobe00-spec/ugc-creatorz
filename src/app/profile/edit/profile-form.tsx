@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { saveProfile } from "@/app/profile/actions";
 import {
   CONTENT_TYPES, CURRENCIES, DIALECT_GROUPS, LOCATIONS, LOOK_TAGS, NICHES, PHOTO_SERVICES, TRANSPORT,
@@ -136,21 +136,57 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
   const c = initial.creator;
   const p = initial.photographer;
 
+  // Short steps instead of one long page. Every step is saved before the next one opens,
+  // so nothing is lost if someone leaves half way.
+  const steps = [
+    { key: "basic", title: "الأساسيات" },
+    ...(isProvider ? [{ key: "details", title: isCreator ? "مجالك" : "خدماتك" }, { key: "work", title: "شغلك وأسعارك" }] : []),
+    { key: "contact", title: "التواصل" },
+  ];
+  const [step, setStep] = useState(0);
+  const last = step === steps.length - 1;
+  const show = (key: string) => (steps[step].key === key ? "space-y-6" : "hidden");
+
+  // Move on after a step is saved, or back to the first step when the error is there.
+  const [handled, setHandled] = useState(state);
+  if (state !== handled) {
+    setHandled(state);
+    if (state?.saved) setStep(Math.min(step + 1, steps.length - 1));
+    else if (state?.basic) setStep(0);
+  }
+  useEffect(() => window.scrollTo({ top: 0, behavior: "smooth" }), [step]);
+
   return (
     <form action={action} className="space-y-6">
+      <ol className="flex gap-2" aria-label="خطوات البروفايل">
+        {steps.map((s, i) => (
+          <li key={s.key} className="flex-1">
+            <button
+              type="button"
+              onClick={() => setStep(i)}
+              aria-current={i === step ? "step" : undefined}
+              className={`w-full border-t-4 pt-2 text-right text-xs font-bold sm:text-sm ${i <= step ? "border-brand text-ink" : "border-line text-muted"}`}
+            >
+              {i + 1}. {s.title}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      <div className={show("basic")}>
       <Card className="space-y-5">
         <h2 className="text-lg font-bold">البيانات الأساسية</h2>
         <PhotoUpload userId={initial.id} kind="avatar" name="avatar_url" initialUrl={initial.avatar_url} label="صورة البروفايل" />
         <PhotoUpload userId={initial.id} kind="cover" name="cover_url" initialUrl={initial.cover_url} initialPosition={initial.cover_position ?? 50} label="صورة الغلاف" />
         <Field label="الاسم">
-          <input name="full_name" defaultValue={initial.full_name} required className={inputClass} />
+          <input name="full_name" defaultValue={initial.full_name} className={inputClass} />
         </Field>
         <Field label="نبذة عنك" hint="سطرين عن نفسك وشغلك.">
           <textarea name="bio" defaultValue={initial.bio ?? ""} rows={3} className={inputClass} />
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="المحافظة أو الدولة" hint="لو برّه مصر، اختار دولتك واكتب مدينتك في المنطقة.">
-            <select name="governorate" defaultValue={initial.governorate ?? ""} required className={inputClass}>
+            <select name="governorate" defaultValue={initial.governorate ?? ""} className={inputClass}>
               <option value="" disabled>اختار</option>
               <LocationOptions />
             </select>
@@ -174,16 +210,18 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
           </div>
         </Card>
       )}
+      </div>
 
+      <div className={show("details")}>
       {isCreator && (
         <Card className="space-y-5">
           <h2 className="text-lg font-bold">تفاصيل صانع المحتوى</h2>
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="سنة الميلاد">
-              <input name="birth_year" type="number" defaultValue={c?.birth_year ?? ""} required className={inputClass} />
+            <Field label="سنة الميلاد" hint="اختياري، بيساعد البراندات تدوّر بالسن.">
+              <input name="birth_year" type="number" defaultValue={c?.birth_year ?? ""} className={inputClass} />
             </Field>
-            <Field label="النوع">
-              <select name="gender" defaultValue={c?.gender ?? ""} required className={inputClass}>
+            <Field label="النوع" hint="اختياري.">
+              <select name="gender" defaultValue={c?.gender ?? ""} className={inputClass}>
                 <option value="" disabled>اختار</option>
                 <option value="female">أنثى</option>
                 <option value="male">ذكر</option>
@@ -230,7 +268,9 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
           <Toggle name="has_studio" label="عندي استوديو" checked={p?.has_studio ?? false} />
         </Card>
       )}
+      </div>
 
+      <div className={show("work")}>
       {isProvider && (
         <Card className="space-y-5">
           <h2 className="text-lg font-bold">الأعمال والسفر</h2>
@@ -269,7 +309,9 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
           </Field>
         </Card>
       )}
+      </div>
 
+      <div className={show("contact")}>
       <SocialFields links={initial.social_links} />
 
       <Card className="space-y-5">
@@ -295,11 +337,24 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
         )}
       </Card>
 
+      </div>
+
+      <input type="hidden" name="continue" value={last ? "0" : "1"} />
       <div className="sticky bottom-20 z-20 space-y-2 rounded-2xl border border-line bg-surface/95 p-3 shadow-lg backdrop-blur md:bottom-4">
         <ErrorNote message={state?.error} />
-        <button disabled={pending} className={`${buttonClass} w-full sm:w-auto`}>
-          {pending ? "جاري الحفظ..." : "احفظ البيانات"}
-        </button>
+        <div className="flex items-center gap-3">
+          {step > 0 && (
+            <button type="button" onClick={() => setStep(step - 1)} className="rounded-full border border-line px-5 py-3 font-bold hover:border-brand">
+              رجوع
+            </button>
+          )}
+          <button disabled={pending} className={`${buttonClass} flex-1 sm:flex-none`}>
+            {pending ? "جاري الحفظ..." : last ? "احفظ وشوف بروفايلك" : "احفظ وكمّل"}
+          </button>
+          <span className="mr-auto text-sm text-muted">
+            {step + 1} من {steps.length}
+          </span>
+        </div>
       </div>
     </form>
   );

@@ -67,7 +67,10 @@ export async function savePhoto(kind: "avatar" | "cover", url: string): Promise<
   return {};
 }
 
-export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
+// saved: a middle step was stored and the form moves on; basic: the error is in the first step.
+export type ProfileSaveState = { error?: string; saved?: number; basic?: boolean } | undefined;
+
+export async function saveProfile(_: ProfileSaveState, form: FormData): Promise<ProfileSaveState> {
   const supabase = await createClient();
   const user = await currentUser();
   if (!user) redirect("/login");
@@ -79,8 +82,8 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
 
   const fullName = text(form, "full_name");
   const governorate = text(form, "governorate");
-  if (!fullName) return { error: "اكتب اسمك." };
-  if (!governorate || !(LOCATIONS as readonly string[]).includes(governorate)) return { error: "اختار المحافظة أو الدولة." };
+  if (!fullName) return { error: "اكتب اسمك في الخطوة الأولى.", basic: true };
+  if (!governorate || !(LOCATIONS as readonly string[]).includes(governorate)) return { error: "اختار المحافظة أو الدولة في الخطوة الأولى.", basic: true };
 
   const links = isProvider ? lines(form, "portfolio") : [];
   if (links.some((l) => !/^https?:\/\//i.test(l))) return { error: "كل لينك لازم يبدأ بـ https://" };
@@ -147,7 +150,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   if (role === "creator") {
     const birthYear = num(form, "birth_year");
     const maxYear = new Date().getFullYear() - 18;
-    if (!birthYear || birthYear < 1940 || birthYear > maxYear) {
+    if (birthYear !== null && (!birthYear || birthYear < 1940 || birthYear > maxYear)) {
       return { error: `سنة الميلاد لازم تكون ${maxYear} أو قبلها. الأطفال بيتسجلوا من حساب ولي الأمر.` };
     }
     const intro = text(form, "intro_video_url");
@@ -189,5 +192,6 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   }
 
   revalidatePath(`/u/${user.id}`);
+  if (form.get("continue") === "1") return { saved: Date.now() };
   redirect(`/u/${user.id}`);
 }

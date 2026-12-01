@@ -57,15 +57,11 @@ export default async function EditProfilePage() {
             إدارة بروفايلات الأطفال ←
           </Link>
         )}
-        <div className="mb-6">
-          <VerifyBox userId={user.id} status={profile.verification} />
-        </div>
-        {profile.role !== "admin" && (
-          <div className="mb-6">
-            <TrustedBox trusted={profile.trusted ?? "none"} idVerified={profile.verification === "verified"} />
-          </div>
-        )}
         <ProfileEditor initial={initial} />
+        <div className="mt-10 space-y-6">
+          <VerifyBox userId={user.id} status={profile.verification} />
+          {profile.role !== "admin" && <TrustedBox trusted={profile.trusted ?? "none"} idVerified={profile.verification === "verified"} />}
+        </div>
       </main>
     </>
   );

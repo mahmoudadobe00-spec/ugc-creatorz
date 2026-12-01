@@ -56,6 +56,8 @@ export function describe(type: string, p: Payload): { text: string; href: string
       return { text: "مبروك! حسابك خد العلامة الزرقاء 🔵", href: "/profile/edit" };
     case "trusted_rejected":
       return { text: "طلب العلامة الزرقاء ماتقبلش المرة دي", href: "/profile/edit" };
+    case "profile_incomplete":
+      return { text: "بروفايلك ناقصه حاجات بسيطة: كمّله في دقيقتين عشان البراندات تلاقيك", href: "/profile/edit" };
     case "trusted_request":
       return { text: "طلب جديد للعلامة الزرقاء", href: "/admin" };
     case "verification_rejected":
