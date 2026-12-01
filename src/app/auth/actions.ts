@@ -62,7 +62,9 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   if (/^\/[^/\\]/.test(next) && !/[\x00-\x1f\x7f\\]/.test(next)) {
     try {
       const u = new URL(next, "http://site.invalid");
-      if (u.origin === "http://site.invalid") dest = u.pathname + u.search + u.hash;
+      const out = u.pathname + u.search + u.hash;
+      // Checked again after parsing: "/.//evil.com" normalizes to "//evil.com".
+      if (u.origin === "http://site.invalid" && /^\/[^/\\]/.test(out)) dest = out;
     } catch {}
   }
   redirect(dest);
