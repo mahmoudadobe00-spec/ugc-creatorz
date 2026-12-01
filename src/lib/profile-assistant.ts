@@ -1,4 +1,5 @@
 import { generateText, Output, type UserContent } from "ai";
+import type { DriveFile } from "@/lib/drive";
 import { z } from "zod";
 import { CONTENT_TYPES, CURRENCIES, DIALECTS, LOCATIONS, LOOK_TAGS, NICHES, PHOTO_SERVICES } from "@/lib/constants";
 
@@ -33,6 +34,9 @@ const schema = z.object({
   // Client / brand
   brand_name: opt(z.string()),
   industry: opt(z.string()),
+  works: z
+    .array(z.object({ id: z.string(), title: z.string().describe("عنوان قصير بالعربي يوصف الشغل، مثلًا: ريفيو سيروم للبشرة") }))
+    .describe("من ملفات فولدر Drive بس: الصور والفيديوهات اللي شكلها شغل حقيقي، بالـ id زي ما هو، أحسنهم الأول، 12 بالكتير"),
   summary: z.string().describe("جملة أو اتنين بالعامية المصرية للمستخدم: إيه اللي اتملى، وإيه الناقص اللي لازم يكمله بنفسه"),
 });
 
@@ -58,6 +62,7 @@ export async function extractProfile(
   role: string,
   text: string,
   file: { data: Uint8Array; type: string; name: string } | null,
+  drive: DriveFile[] | null = null,
 ): Promise<ProfileSuggestion> {
   const content: UserContent = [
     {
@@ -72,6 +77,26 @@ export async function extractProfile(
   ];
   if (file) {
     content.push({ type: "file", mediaType: file.type, data: file.data, filename: file.name });
+  }
+  if (drive?.length) {
+    // The folder's file list, plus a look at a few previews, to understand the kind of work.
+    content.push({
+      type: "text",
+      text: [
+        "ده فولدر Drive فيه شغل المستخدم. من أسماء الملفات والفولدرات والصور:",
+        "- استنتج مجالاته ونوع المحتوى/الخدمات اللي بيعملها، وحطها في القوايم.",
+        "- لو النبذة مش مذكورة، اكتب نبذة قصيرة عن خبرته من الشغل ده بس (مثلًا عدد الأعمال وأنواعها)، من غير مبالغة.",
+        "- في works اختار الأعمال الحقيقية واكتب لكل واحد عنوان.",
+        "الملفات:",
+        ...drive.map((f) => `id=${f.id} | نوع=${f.kind} | فولدر=${f.folder || "-"} | اسم=${f.name}`),
+      ].join("\n"),
+    });
+    for (const f of drive.filter((f) => f.thumb && f.kind !== "other").slice(0, 8)) {
+      content.push({ type: "text", text: `معاينة id=${f.id}:` });
+      content.push({ type: "file", mediaType: "image/jpeg", data: new URL(f.thumb!.replace(/=s\d+$/, "=s400")) });
+    }
+  } else {
+    content.push({ type: "text", text: "مفيش فولدر Drive: سيب works فاضية." });
   }
 
   const { output } = await generateText({

@@ -19,7 +19,7 @@ export default async function EditProfilePage() {
       supabase.from("profile_private").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("creator_details").select("*").eq("profile_id", user.id).maybeSingle(),
       supabase.from("photographer_details").select("*").eq("profile_id", user.id).maybeSingle(),
-      supabase.from("portfolio_items").select("url").eq("owner_id", user.id).is("child_id", null).order("created_at"),
+      supabase.from("portfolio_items").select("url, title").eq("owner_id", user.id).is("child_id", null).order("created_at"),
     ]);
 
   if (!profile) {
@@ -39,7 +39,7 @@ export default async function EditProfilePage() {
     payout_method: priv?.payout_method ?? null,
     payout_number: priv?.payout_number ?? null,
     payout_name: priv?.payout_name ?? null,
-    portfolio: (portfolio ?? []).map((p) => p.url),
+    portfolio: (portfolio ?? []).map((p) => (p.title ? `${p.url} | ${p.title}` : p.url)),
     creator,
     photographer,
   };

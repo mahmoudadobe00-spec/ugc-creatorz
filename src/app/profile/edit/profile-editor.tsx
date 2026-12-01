@@ -28,7 +28,8 @@ function apply(p: ProfileInitial, s: ProfileSuggestion): ProfileInitial {
   if (p.role === "client") next.social_links = merge(p.social_links, links);
   else {
     next.social_links = merge(p.social_links, social);
-    next.portfolio = merge(p.portfolio, rest);
+    const seen = new Set(p.portfolio.map((l) => l.split("|")[0].trim()));
+    next.portfolio = [...p.portfolio, ...rest.filter((l) => !seen.has(l.split("|")[0].trim()))];
   }
   if (has(s.brand_name)) next.brand_name = s.brand_name;
   if (has(s.industry)) next.industry = s.industry;
@@ -87,10 +88,10 @@ function Assistant({ onResult }: { onResult: (s: ProfileSuggestion) => void }) {
   return (
     <Card className="mb-6 space-y-4 border-accent/60">
       <div>
-        <h2 className="text-lg font-bold">✨ المساعد الذكي يملالك بياناتك</h2>
+        <h2 className="text-lg font-bold">المساعد الذكي يملالك بياناتك</h2>
         <p className="mt-1 text-sm leading-6 text-muted">
-          ارفع الـ CV بتاعك (PDF أو صورة)، أو اكتب عن نفسك بكلامك، والمساعد هيوزّع كل معلومة في مكانها تحت.
-          راجع البيانات بعدها واضغط «احفظ البيانات».
+          حط لينك فولدر Drive فيه شغلك، أو ارفع الـ CV، أو اكتب عن نفسك. المساعد بيفهم شغلك، ويختار مجالاتك، ويكتب نبذة، ويضيف أعمالك بعناوين.
+          راجع البيانات بعدها واضغط حفظ.
         </p>
       </div>
       <form
@@ -100,6 +101,13 @@ function Assistant({ onResult }: { onResult: (s: ProfileSuggestion) => void }) {
         }}
         className="space-y-3"
       >
+        <input
+          name="drive"
+          type="url"
+          dir="ltr"
+          className={inputClass}
+          placeholder="لينك فولدر Drive لشغلك: https://drive.google.com/drive/folders/…"
+        />
         <input
           name="file"
           type="file"
@@ -114,7 +122,7 @@ function Assistant({ onResult }: { onResult: (s: ProfileSuggestion) => void }) {
           placeholder="مثلًا: أنا سارة، 24 سنة من المعادي، بعمل فيديوهات ريفيو وUnboxing للميكب والعناية بالبشرة، بصوّر بآيفون 15، وبتكلم مصري وإنجليزي. سعري يبدأ من 1500 جنيه."
         />
         <button disabled={busy} className="rounded-full bg-accent px-6 py-3 font-bold text-accent-ink disabled:opacity-60">
-          {busy ? "المساعد بيقرا..." : "املأ بياناتي"}
+          {busy ? "المساعد بيقرا شغلك..." : "املأ بياناتي"}
         </button>
       </form>
       <ErrorNote message={error} />

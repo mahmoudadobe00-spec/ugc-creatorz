@@ -85,7 +85,12 @@ export async function saveProfile(_: ProfileSaveState, form: FormData): Promise<
   if (!fullName) return { error: "اكتب اسمك في الخطوة الأولى.", basic: true };
   if (!governorate || !(LOCATIONS as readonly string[]).includes(governorate)) return { error: "اختار المحافظة أو الدولة في الخطوة الأولى.", basic: true };
 
-  const links = isProvider ? lines(form, "portfolio") : [];
+  // Each line is a link, optionally followed by " | a short title".
+  const works = (isProvider ? lines(form, "portfolio") : []).map((l) => {
+    const [url, ...title] = l.split("|");
+    return { url: url.trim(), title: title.join("|").trim().slice(0, 120) || null };
+  });
+  const links = works.map((w) => w.url);
   if (links.some((l) => !/^https?:\/\//i.test(l))) return { error: "كل لينك لازم يبدأ بـ https://" };
 
   // Social accounts: one box per platform (link or username) plus any other links.
@@ -186,7 +191,7 @@ export async function saveProfile(_: ProfileSaveState, form: FormData): Promise<
     if (links.length) {
       const { error } = await supabase
         .from("portfolio_items")
-        .insert(links.map((url) => ({ owner_id: user.id, url })));
+        .insert(works.map((w) => ({ owner_id: user.id, url: w.url, title: w.title })));
       if (error) return { error: "حصلت مشكلة في حفظ الأعمال." };
     }
   }

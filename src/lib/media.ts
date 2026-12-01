@@ -25,6 +25,8 @@ function youtubeId(url: string): string | null {
 }
 
 export async function thumbnailOf(url: string): Promise<string | null> {
+  const drive = url.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/)?.[1];
+  if (drive) return `https://drive.google.com/thumbnail?id=${drive}&sz=w640`;
   const yt = youtubeId(url);
   if (yt) return `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`;
 

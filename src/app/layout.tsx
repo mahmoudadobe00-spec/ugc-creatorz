@@ -4,7 +4,6 @@ import Script from "next/script";
 import "./globals.css";
 import { MobileNav } from "@/components/mobile-nav";
 import { Track } from "@/components/track";
-import { SignupPrompt } from "@/components/signup-prompt";
 import { Heartbeat } from "@/components/heartbeat";
 
 const heading = Lalezar({
@@ -46,7 +45,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <MobileNav />
         <Track />
-        <SignupPrompt />
         <Heartbeat />
       </body>
     </html>

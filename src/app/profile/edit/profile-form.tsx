@@ -128,6 +128,11 @@ function SocialFields({ links }: { links: string[] }) {
   );
 }
 
+// A short suggestion at the top of each step: what makes this part work for brands.
+function Tip({ children }: { children: React.ReactNode }) {
+  return <p className="rounded-2xl border border-brand/40 bg-brand/10 px-4 py-3 text-sm leading-7">{children}</p>;
+}
+
 export function ProfileForm({ initial }: { initial: ProfileInitial }) {
   const [state, action, pending] = useActionState(saveProfile, undefined);
   const isCreator = initial.role === "creator";
@@ -174,6 +179,9 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
       </ol>
 
       <div className={show("basic")}>
+      <Tip>
+        <b>اقتراح:</b> صورة واضحة لوشك في إضاءة حلوة، ونبذة من سطرين: بتعمل إيه، ولمين، وإيه اللي يميزك. مش فاكر تكتب إيه؟ استخدم المساعد الذكي فوق.
+      </Tip>
       <Card className="space-y-5">
         <h2 className="text-lg font-bold">البيانات الأساسية</h2>
         <PhotoUpload userId={initial.id} kind="avatar" name="avatar_url" initialUrl={initial.avatar_url} label="صورة البروفايل" />
@@ -213,6 +221,9 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
       </div>
 
       <div className={show("details")}>
+      <Tip>
+        <b>اقتراح:</b> اختار {isCreator ? "2 لـ 4 مجالات" : "الخدمات"} انت أقوى فيها بس، مش كله. البراند بيثق في اللي متخصص، وبيدوّر بالمجال واللهجة.
+      </Tip>
       {isCreator && (
         <Card className="space-y-5">
           <h2 className="text-lg font-bold">تفاصيل صانع المحتوى</h2>
@@ -271,10 +282,14 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
       </div>
 
       <div className={show("work")}>
+      <Tip>
+        <b>اقتراح:</b> حط من 3 لـ 6 من أحسن شغلك، مش كل حاجة. عندك فولدر Drive؟ حط لينكه في المساعد الذكي فوق وهو يختار الأعمال ويكتبلها عناوين.
+        وحط سعر «يبدأ من» حتى لو تقريبي: بيوضح للبراند من أول نظرة إنك في ميزانيته.
+      </Tip>
       {isProvider && (
         <Card className="space-y-5">
           <h2 className="text-lg font-bold">الأعمال والسفر</h2>
-          <Field label="لينكات أعمالك" hint="يوتيوب، تيك توك، إنستا، أو Drive. لينك في كل سطر.">
+          <Field label="لينكات أعمالك" hint="يوتيوب، تيك توك، إنستا، أو Drive. لينك في كل سطر، ولو عايز عنوان اكتبه بعد | زي: https://… | ريفيو سيروم">
             <textarea name="portfolio" defaultValue={initial.portfolio.join("\n")} rows={4} dir="ltr" className={inputClass} />
           </Field>
           <div className="grid gap-5 sm:grid-cols-[1fr_200px]">
@@ -312,6 +327,9 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
       </div>
 
       <div className={show("contact")}>
+      <Tip>
+        <b>اقتراح:</b> حط حسابات السوشيال اللي عليها شغلك، دي بتظهر كأيقونات في بروفايلك. رقمك وبيانات التحويل مش بتظهر لحد غير بعد الاتفاق.
+      </Tip>
       <SocialFields links={initial.social_links} />
 
       <Card className="space-y-5">
