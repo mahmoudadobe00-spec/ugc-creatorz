@@ -1,92 +1,100 @@
 import React from "react";
-import { AbsoluteFill } from "remotion";
-import { loadFont as loadLalezar } from "@remotion/google-fonts/Lalezar";
+import { AbsoluteFill, Img, staticFile } from "remotion";
 import { loadFont as loadReadex } from "@remotion/google-fonts/ReadexPro";
 
-const { fontFamily: DISPLAY } = loadLalezar("normal", { weights: ["400"], subsets: ["arabic", "latin"] });
-const { fontFamily: BODY } = loadReadex("normal", { weights: ["400", "700"], subsets: ["arabic", "latin"] });
+const { fontFamily: FONT } = loadReadex("normal", { weights: ["400", "500", "700"], subsets: ["arabic", "latin"] });
 
-const PAPER = "#f3efe6";
-const INK = "#1d1d1b";
-const MUTED = "#6f6a60";
-const OLIVE = "#5a6b12";
-const LIME = "#c6f432";
+const PAPER = "#f4f1ea";
+const CARD = "#fffdf9";
+const INK = "#191917";
+const MUTED = "#76716a";
+const LINE = "#191917";
+const OLIVE = "#56650f";
+const BLUE = "#0095F6";
 
-const GRAIN = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")`;
+// The site's blue check for accounts the admins marked as trusted.
+const BlueCheck = ({ size = 30 }: { size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} style={{ flexShrink: 0 }}>
+    <path
+      fill={BLUE}
+      d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
+    />
+    <path d="m8.5 12.2 2.4 2.4 4.6-4.8" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
-const POINTS = [
-  { b: <>مجاني و<span style={{ unicodeBidi: "isolate", direction: "ltr" }}>0%</span> عمولة</>, t: "فلوس الشغل كلها ليك." },
-  { b: "البراندات بتكلمك مباشرة", t: "محادثة وعروض وتفاوض جوه الموقع." },
-  { b: "عضوية VIP للأوائل", t: "أولوية في الظهور والترويج والعروض الجاية." },
+// Two real creators from the site (both carry the blue check), shown with their consent.
+const CREATORS = [
+  { photo: "invite/toqa.webp", name: "تقي اسامة", place: "القاهرة", tags: ["تجميل", "عناية بالبشرة", "موضة"], price: "يبدأ من 800 ج.م" },
+  { photo: "invite/tarek.webp", name: "Tarek Ali", place: "المنصورة", tags: ["أكل ومطاعم", "تكنولوجيا", "رياضة"], price: "السعر حسب الطلب" },
 ];
 
-// Personal WhatsApp invite for creators the owner knows: a calm 4:5 card in the same paper style as the story.
+const FACTS = [
+  { k: "0%", v: "عمولة على شغلك" },
+  { k: "مباشر", v: "تواصل وعروض من البراندات" },
+  { k: "أولوية", v: "للأعضاء الأوائل في الظهور" },
+];
+
+// Personal WhatsApp invite for creators the owner knows. Calm 4:5 card, no emoji.
 export const CreatorInvite = () => (
-  <AbsoluteFill style={{ background: PAPER, direction: "rtl", overflow: "hidden", fontFamily: BODY, color: INK }}>
-    <AbsoluteFill style={{ backgroundImage: GRAIN, opacity: 0.18, mixBlendMode: "multiply" }} />
-    <div style={{ position: "absolute", width: 640, height: 640, borderRadius: "50%", border: `2px solid ${INK}14`, left: -260, top: -220 }} />
-    <div style={{ position: "absolute", width: 520, height: 520, borderRadius: "50%", border: `2px solid ${INK}14`, right: -200, bottom: -160 }} />
+  <AbsoluteFill style={{ background: PAPER, direction: "rtl", fontFamily: FONT, color: INK }}>
+    <div style={{ position: "absolute", inset: 56, border: `1.5px solid ${LINE}22`, borderRadius: 28 }} />
 
-    <div style={{ position: "absolute", top: 80, left: 0, right: 0, textAlign: "center", fontFamily: DISPLAY, fontSize: 36, direction: "ltr", letterSpacing: 1 }}>
-      UGC <span style={{ color: OLIVE }}>CREATORZ</span>
+    <div style={{ position: "absolute", top: 104, left: 112, right: 112, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <span style={{ fontSize: 22, fontWeight: 500, color: MUTED, letterSpacing: 0.5 }}>دعوة خاصة</span>
+      <span style={{ fontSize: 24, fontWeight: 700, direction: "ltr", letterSpacing: 2 }}>
+        UGC <span style={{ color: OLIVE }}>CREATORZ</span>
+      </span>
     </div>
 
-    <div style={{ position: "absolute", top: 170, left: 80, right: 80, textAlign: "center" }}>
-      <div style={{ fontFamily: DISPLAY, fontSize: 112, lineHeight: 1.08 }}>
-        شغلك يستاهل
+    <div style={{ position: "absolute", top: 180, left: 112, right: 112 }}>
+      <div style={{ fontSize: 68, fontWeight: 700, lineHeight: 1.22, letterSpacing: -0.5 }}>
+        البراندات بتدوّر
         <br />
-        <span style={{ position: "relative", display: "inline-block" }}>
-          <span style={{ position: "absolute", left: -10, right: -10, bottom: 16, height: 36, background: LIME, borderRadius: 8 }} />
-          <span style={{ position: "relative" }}>يتشاف</span>
-        </span>{" "}
-        🎬
+        على صناع محتوى زيك.
       </div>
-      <div style={{ fontSize: 36, lineHeight: 1.6, marginTop: 26, color: MUTED }}>
-        اعمل بروفايلك وارفع أحسن شغلك،
-        <br />
-        والبراندات تلاقيك وتبعتلك عروض.
+      <div style={{ fontSize: 29, lineHeight: 1.6, marginTop: 18, color: MUTED, maxWidth: 780 }}>
+        اعمل بروفايلك على UGC Creatorz، وخلّي شغلك وأسعارك قدام البراندات مباشرة.
       </div>
     </div>
 
-    {/* A sketch of a profile card: no real person, just the idea. */}
-    <div
-      style={{
-        position: "absolute", top: 600, left: 150, right: 150, background: "#fffdf8", borderRadius: 36, padding: "30px 34px",
-        border: `2px solid ${INK}1a`, boxShadow: "0 18px 40px rgba(60,50,30,.12)", display: "flex", alignItems: "center", gap: 26,
-        transform: "rotate(-1.5deg)",
-      }}
-    >
-      <div style={{ width: 110, height: 110, borderRadius: "50%", background: LIME, border: `5px solid ${INK}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 54 }}>
-        ✨
-      </div>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontFamily: DISPLAY, fontSize: 46 }}>اسمك هنا</div>
-        <div style={{ fontSize: 26, color: MUTED, marginTop: 2 }}>صانع محتوى UGC · ريفيو · Unboxing</div>
-      </div>
-      <div style={{ textAlign: "center" }}>
-        <div style={{ fontSize: 22, color: MUTED }}>يبدأ من</div>
-        <div style={{ fontFamily: DISPLAY, fontSize: 40 }}>سعرك</div>
-      </div>
-    </div>
-
-    <div style={{ position: "absolute", top: 830, left: 130, right: 130, display: "flex", flexDirection: "column", gap: 22 }}>
-      {POINTS.map((p) => (
-        <div key={p.t} style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div style={{ width: 52, height: 52, borderRadius: "50%", background: INK, color: LIME, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, fontWeight: 700, flexShrink: 0 }}>
-            ✓
+    <div style={{ position: "absolute", top: 478, left: 112, right: 112, display: "flex", gap: 32 }}>
+      {CREATORS.map((c) => (
+        <div key={c.name} style={{ flex: 1, background: CARD, borderRadius: 26, overflow: "hidden", border: `1.5px solid ${LINE}14`, boxShadow: "0 14px 34px rgba(40,34,20,.08)" }}>
+          <div style={{ height: 300, overflow: "hidden" }}>
+            <Img src={staticFile(c.photo)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 30%" }} />
           </div>
-          <div style={{ fontSize: 32, lineHeight: 1.35 }}>
-            <b>{p.b}</b>
-            <span style={{ color: MUTED }}> · {p.t}</span>
+          <div style={{ padding: "22px 26px 26px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 32, fontWeight: 700 }}>{c.name}</span>
+              <BlueCheck />
+            </div>
+            <div style={{ fontSize: 22, color: MUTED, marginTop: 4 }}>صانع محتوى UGC · {c.place}</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 16 }}>
+              {c.tags.map((t) => (
+                <span key={t} style={{ fontSize: 19, padding: "5px 14px", borderRadius: 999, border: `1.5px solid ${LINE}1f` }}>
+                  {t}
+                </span>
+              ))}
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 700, marginTop: 18 }}>{c.price}</div>
           </div>
         </div>
       ))}
     </div>
 
-    <div style={{ position: "absolute", bottom: 90, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
-      <div style={{ fontWeight: 700, fontSize: 40, color: PAPER, background: INK, padding: "18px 48px", borderRadius: 999, direction: "ltr" }}>
-        ugccreatorz.com
-      </div>
+    <div style={{ position: "absolute", top: 1040, left: 112, right: 112, display: "flex", borderTop: `1.5px solid ${LINE}1f`, paddingTop: 30 }}>
+      {FACTS.map((f, i) => (
+        <div key={f.v} style={{ flex: 1, paddingInlineStart: i ? 26 : 0, borderInlineStart: i ? `1.5px solid ${LINE}1f` : "none" }}>
+          <div style={{ fontSize: 36, fontWeight: 700, direction: f.k === "0%" ? "ltr" : "rtl", textAlign: "right" }}>{f.k}</div>
+          <div style={{ fontSize: 21, color: MUTED, marginTop: 4, lineHeight: 1.45 }}>{f.v}</div>
+        </div>
+      ))}
+    </div>
+
+    <div style={{ position: "absolute", bottom: 100, left: 112, right: 112, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <span style={{ fontSize: 22, color: MUTED }}>مجاني بالكامل · من أي مكان</span>
+      <span style={{ fontSize: 30, fontWeight: 700, direction: "ltr" }}>ugccreatorz.com</span>
     </div>
   </AbsoluteFill>
 );
