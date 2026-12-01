@@ -44,8 +44,8 @@ Desktop, signed in:
 ```
 [U] UGC creatorz   [ 🔍 دوّر على صانع محتوى، مصور، مونتير…        ]   تصفّح ▾   🔔  💬  [زرار رئيسي]  (صورتك ▾)
 ```
-- Logo: the icon from `ugc_icon.svg` inline, plus "UGC creatorz" as text in Montserrat (latin, 2 weights),
-  on one line, never wrapping. No "BY FEKRA GROUPS" in the header.
+- Logo: the icon from `ugc_icon.svg` inline, plus "UGC creatorz" as text in the site's existing fonts
+  (the owner chose not to add a new font), on one line, never wrapping. No "BY FEKRA GROUPS" in the header.
 - **تصفّح ▾** opens the list of specialties (creators, photographers, script writers, copywriters,
   editors, voice over, designers) plus brands and open jobs.
 - **Main button** depends on who is signed in: a brand sees "انشر طلب", a creator or other provider sees
