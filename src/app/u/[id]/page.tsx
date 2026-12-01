@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Avatar, Star, TrustedBadge, VerifiedBadge } from "@/components/person";
-import { ROLES, TRANSPORT, label, money } from "@/lib/constants";
+import { ROLES, TRANSPORT, isProviderRole, label, money } from "@/lib/constants";
 import { platformOf, thumbnailOf } from "@/lib/media";
 import { inviteToJob } from "@/app/jobs/actions";
 import { signChildPhotos } from "@/lib/child-photos";
@@ -81,11 +81,12 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
     (portfolio ?? []).filter((p) => isWebUrl(p.url)).map(async (p) => ({ ...p, platform: platformOf(p.url), host: new URL(p.url).hostname.replace(/^www\./, ""), thumb: await thumbnailOf(p.url) })),
   );
 
+  const introThumb = isWebUrl(creator?.intro_video_url) ? await thumbnailOf(creator.intro_video_url).catch(() => null) : null;
   const isMe = viewer?.id === id;
   const ratingCount = reviews?.length ?? 0;
   const rating = ratingCount ? (reviews!.reduce((s, r) => s + r.rating, 0) / ratingCount).toFixed(1) : null;
   const age = creator?.birth_year ? new Date().getFullYear() - creator.birth_year : null;
-  const isProvider = profile.role === "creator" || profile.role === "photographer";
+  const isProvider = isProviderRole(profile.role);
   const name = profile.brand_name || profile.full_name;
   const isFemale = creator?.gender === "female";
 
@@ -97,7 +98,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
   // Chat offers are between a client and a creator or photographer.
   const canOffer =
     (viewerProfile?.role === "client" && isProvider) ||
-    (profile.role === "client" && (viewerProfile?.role === "creator" || viewerProfile?.role === "photographer"));
+    (profile.role === "client" && isProviderRole(viewerProfile?.role));
   const [{ data: openJobs }, { data: invites }] = viewerIsClient && isProvider && viewer
     ? await Promise.all([
         supabase.from("jobs").select("id, title").eq("client_id", viewer.id).eq("status", "open").order("created_at", { ascending: false }),
@@ -194,6 +195,26 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
           )}
         </div>
 
+        {isWebUrl(creator?.intro_video_url) && (
+          <a
+            href={creator.intro_video_url}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="group mt-6 flex items-center gap-4 overflow-hidden rounded-3xl border-2 border-accent bg-accent/10 p-3 pl-6 transition hover:bg-accent/20"
+          >
+            <span className="relative flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-ink/80">
+              {introThumb && <img src={introThumb} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
+              <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-accent text-accent-ink transition group-hover:scale-110">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z" /></svg>
+              </span>
+            </span>
+            <span>
+              <b className="block text-xl">شوف الفيديو التعريفي</b>
+              <span className="text-sm text-muted">{isFemale ? "اتعرّف عليها" : "اتعرّف عليه"} بصوته وأسلوبه قبل ما تكلمه</span>
+            </span>
+          </a>
+        )}
+
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
           <div className="space-y-6">
             {isProvider && (
@@ -284,11 +305,6 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
               <div className="rounded-3xl border border-line bg-card p-5">
                 <h2 className="mb-2 text-2xl">نبذة</h2>
                 <p className="whitespace-pre-line leading-8">{profile.bio}</p>
-                {isWebUrl(creator?.intro_video_url) && (
-                  <a href={creator.intro_video_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 inline-block font-bold text-brand">
-                    شوف الفيديو التعريفي ←
-                  </a>
-                )}
               </div>
             )}
 
@@ -297,6 +313,13 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
                 <div className="space-y-2"><span className="text-sm text-muted">المجالات</span><Chips items={creator.niches} strong /></div>
                 <div className="space-y-2"><span className="text-sm text-muted">نوع المحتوى</span><Chips items={creator.content_types} strong /></div>
                 <div className="space-y-2"><span className="text-sm text-muted">اللهجات والستايل</span><Chips items={[...creator.dialects, ...creator.look_tags]} /></div>
+              </div>
+            )}
+
+            {(profile.skills ?? []).length > 0 && (
+              <div className="space-y-2 rounded-3xl border border-line bg-card p-5">
+                <span className="text-sm text-muted">المهارات</span>
+                <Chips items={profile.skills} strong />
               </div>
             )}
 

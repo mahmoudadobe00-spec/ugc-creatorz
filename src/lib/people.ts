@@ -4,7 +4,7 @@ import type { CardPerson } from "@/components/person";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export type PeopleFilters = {
-  role: "creator" | "photographer" | "client";
+  role: string;
   governorate?: string;
   niche?: string;
   gender?: string;
@@ -22,7 +22,9 @@ export async function loadPeopleCards(supabase: SupabaseClient, f: PeopleFilters
       ? `id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, price_currency, last_seen_at, trusted, creator_details${creatorFilter ? "!inner" : ""}(birth_year, gender, niches)`
       : f.role === "photographer"
         ? "id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, price_currency, last_seen_at, trusted, photographer_details(services, has_studio)"
-        : "id, full_name, brand_name, avatar_url, governorate, verification, industry, last_seen_at, trusted";
+        : f.role === "client"
+          ? "id, full_name, brand_name, avatar_url, governorate, verification, industry, last_seen_at, trusted"
+          : "id, full_name, avatar_url, governorate, verification, accepts_travel, starting_price, price_currency, last_seen_at, trusted, skills";
 
   let q = supabase.from("profiles").select(select).eq("role", f.role).eq("is_banned", false)
     .order("verification", { ascending: false }).limit(f.limit ?? 60);
@@ -60,7 +62,7 @@ export async function loadPeopleCards(supabase: SupabaseClient, f: PeopleFilters
       verified: r.verification === "verified",
       trusted: r.trusted === "approved",
       meta,
-      tags: cd?.niches ?? pd?.services ?? (r.industry ? [r.industry] : []),
+      tags: cd?.niches ?? pd?.services ?? r.skills ?? (r.industry ? [r.industry] : []),
       startingPrice: f.role === "client" ? undefined : r.starting_price,
       currency: r.price_currency,
       rating: rs.length ? (rs.reduce((s: number, x: any) => s + x.rating, 0) / rs.length).toFixed(1) : null,

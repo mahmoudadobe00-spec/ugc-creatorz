@@ -1,7 +1,7 @@
 import { generateText, Output, type UserContent } from "ai";
 import type { DriveFile } from "@/lib/drive";
 import { z } from "zod";
-import { CONTENT_TYPES, CURRENCIES, DIALECTS, LOCATIONS, LOOK_TAGS, NICHES, PHOTO_SERVICES } from "@/lib/constants";
+import { ALL_SKILLS, CONTENT_TYPES, CURRENCIES, DIALECTS, LOCATIONS, LOOK_TAGS, NICHES, PHOTO_SERVICES, SPECIALISTS } from "@/lib/constants";
 
 const opt = <T extends z.ZodTypeAny>(t: T) => t.nullable().describe("null لو مش مذكور");
 const pick = (options: readonly string[]) => z.array(z.enum(options as [string, ...string[]]));
@@ -31,6 +31,8 @@ const schema = z.object({
   equipment: opt(z.string()),
   services: pick(PHOTO_SERVICES),
   has_studio: opt(z.boolean()),
+  // Script writers, copywriters, editors, voice-over, designers
+  skills: pick(ALL_SKILLS),
   // Client / brand
   brand_name: opt(z.string()),
   industry: opt(z.string()),
@@ -50,7 +52,16 @@ const ROLE_FIELDS: Record<string, string> = {
   guardian: "الاسم، النبذة، المحافظة، المنطقة، التليفون",
 };
 
+for (const [key, s] of Object.entries(SPECIALISTS)) {
+  ROLE_FIELDS[key] = `الاسم، النبذة، المحافظة، المنطقة، التليفون، اللينكات، السعر والعملة، المهارات (من دول بس: ${s.skills.join("، ")})`;
+}
+
 const ROLE_HINT: Record<string, string> = {
+  scriptwriter: "كاتب سكريبت",
+  copywriter: "كوبي رايتر",
+  editor: "مونتير فيديو",
+  voiceover: "فويس أوفر",
+  designer: "مصمم جرافيك",
   creator: "صانع محتوى UGC",
   photographer: "مصور",
   client: "عميل أو براند",

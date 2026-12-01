@@ -2,8 +2,49 @@ export const ROLES = {
   client: "عميل أو براند",
   creator: "صانع محتوى UGC",
   photographer: "مصور",
+  scriptwriter: "كاتب سكريبت",
+  copywriter: "كوبي رايتر",
+  editor: "مونتير / فيديو إديتور",
+  voiceover: "فويس أوفر",
+  designer: "مصمم جرافيك",
   guardian: "ولي أمر (لطفل صانع محتوى)",
 } as const;
+
+// The newer specialties: each one is its own section on the site, with its own skills to pick from.
+export const SPECIALISTS = {
+  scriptwriter: {
+    title: "كتّاب السكريبت",
+    subtitle: "سكريبتات وهوكس لإعلانات UGC والريلز",
+    skills: ["سكريبت إعلان UGC", "سكريبت ريلز وتيك توك", "هوكس", "ستوري بورد", "أفكار حملات", "سكريبت يوتيوب"],
+  },
+  copywriter: {
+    title: "الكوبي رايترز",
+    subtitle: "كلام بيبيع: إعلانات وكابشنز وصفحات",
+    skills: ["كابشنز سوشيال", "إعلانات ممولة", "صفحات هبوط", "إيميلات تسويقية", "وصف منتجات", "سلوجانز وأسماء"],
+  },
+  editor: {
+    title: "المونتيرين",
+    subtitle: "مونتاج ريلز وإعلانات وموشن",
+    skills: ["مونتاج ريلز وتيك توك", "مونتاج إعلانات", "موشن جرافيك", "تلوين", "ساوند ديزاين", "ترجمة وسبتايتل"],
+  },
+  voiceover: {
+    title: "الفويس أوفر",
+    subtitle: "أصوات لإعلانك بلهجات ولغات مختلفة",
+    skills: ["فويس أوفر إعلاني", "تعليق صوتي", "دوبلاج", "بودكاست", "صوت شخصيات", "IVR ورسائل صوتية"],
+  },
+  designer: {
+    title: "المصممين",
+    subtitle: "تصميم سوشيال وهوية وثامبنيلز",
+    skills: ["تصميم سوشيال ميديا", "هوية بصرية", "ثامبنيلز", "تصميم إعلانات", "باكدجنج", "UI للتطبيقات"],
+  },
+} as const;
+export type Specialist = keyof typeof SPECIALISTS;
+export const isSpecialist = (role: string | null | undefined): role is Specialist => !!role && role in SPECIALISTS;
+export const ALL_SKILLS = [...new Set(Object.values(SPECIALISTS).flatMap((s) => s.skills))];
+
+// Everyone who offers a service and can receive offers from brands.
+export const PROVIDER_ROLES = ["creator", "photographer", ...Object.keys(SPECIALISTS)] as string[];
+export const isProviderRole = (role: string | null | undefined) => !!role && PROVIDER_ROLES.includes(role);
 
 export type Role = keyof typeof ROLES | "admin";
 
@@ -51,7 +92,16 @@ export const DIALECTS = DIALECT_GROUPS.flatMap((g) => g.items);
 export const LOOK_TAGS = ["محجبة", "مختمرة", "منتقبة", "غير محجبة", "ملتحي", "كاجوال", "رسمي", "رياضي", "شعر طويل", "شعر قصير"];
 export const PHOTO_SERVICES = ["تصوير فيديو", "تصوير منتجات", "مونتاج", "تلوين", "تصوير بالموبايل"];
 
-export const JOB_NEED = { creator: "صانع محتوى", photographer: "مصور", both: "صانع محتوى ومصور" } as const;
+export const JOB_NEED = {
+  creator: "صانع محتوى",
+  photographer: "مصور",
+  both: "صانع محتوى ومصور",
+  scriptwriter: "كاتب سكريبت",
+  copywriter: "كوبي رايتر",
+  editor: "مونتير",
+  voiceover: "فويس أوفر",
+  designer: "مصمم جرافيك",
+} as const;
 export const PRODUCT_DELIVERY = { shipped: "هيتشحن", by_hand: "استلام باليد", at_client: "التصوير عند العميل" } as const;
 export const SHOOT_LOCATION = {
   creator_home: "بيت صانع المحتوى",

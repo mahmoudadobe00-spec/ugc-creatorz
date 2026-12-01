@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isProviderRole } from "@/lib/constants";
 
 type Step = { label: string; done: boolean };
 
@@ -11,7 +12,7 @@ async function profileSteps(supabase: SupabaseClient, userId: string): Promise<S
   const [{ data: p }, { count: works }, { count: kids }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("role, avatar_url, bio, governorate, social_links, verification, brand_name, industry, starting_price, creator_details(niches), photographer_details(services)")
+      .select("role, avatar_url, bio, governorate, social_links, verification, brand_name, industry, starting_price, skills, creator_details(niches), photographer_details(services)")
       .eq("id", userId)
       .maybeSingle(),
     supabase.from("portfolio_items").select("id", { count: "exact", head: true }).eq("owner_id", userId).is("child_id", null),
@@ -25,10 +26,10 @@ async function profileSteps(supabase: SupabaseClient, userId: string): Promise<S
     { label: "المحافظة", done: !!p.governorate },
     { label: "لينكات السوشيال", done: (p.social_links ?? []).length > 0 },
   ];
-  if (p.role === "creator" || p.role === "photographer") {
-    const tags = p.role === "creator" ? pick<any>(p.creator_details)?.niches : pick<any>(p.photographer_details)?.services;
+  if (isProviderRole(p.role)) {
+    const tags = p.role === "creator" ? pick<any>(p.creator_details)?.niches : p.role === "photographer" ? pick<any>(p.photographer_details)?.services : p.skills;
     steps.push(
-      { label: p.role === "creator" ? "مجالات المحتوى" : "الخدمات", done: (tags ?? []).length > 0 },
+      { label: p.role === "creator" ? "مجالات المحتوى" : p.role === "photographer" ? "الخدمات" : "مهاراتك", done: (tags ?? []).length > 0 },
       { label: "سعر يبدأ من", done: !!p.starting_price },
       { label: "عمل واحد على الأقل", done: (works ?? 0) > 0 },
     );

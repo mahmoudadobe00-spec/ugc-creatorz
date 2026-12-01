@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, currentUser } from "@/lib/supabase/server";
-import { CURRENCIES, LOCATIONS, TRANSPORT } from "@/lib/constants";
+import { CURRENCIES, LOCATIONS, SPECIALISTS, TRANSPORT, isProviderRole, isSpecialist } from "@/lib/constants";
+import { platformOf, thumbnailOf } from "@/lib/media";
 import { PLATFORMS, toPlatformUrl } from "@/lib/social";
 
 const oneCurrency = (v: string | null) => (v && v in CURRENCIES ? v : "EGP");
@@ -67,6 +68,13 @@ export async function savePhoto(kind: "avatar" | "cover", url: string): Promise<
   return {};
 }
 
+// The preview of a work link while it's being added: platform name and thumbnail.
+export async function previewWork(url: string): Promise<{ platform: string; thumb: string | null }> {
+  const user = await currentUser();
+  if (!user || !/^https:\/\/\S+$/i.test(url) || url.length > 500) return { platform: "لينك", thumb: null };
+  return { platform: platformOf(url), thumb: await thumbnailOf(url).catch(() => null) };
+}
+
 // saved: a middle step was stored and the form moves on; basic: the error is in the first step.
 export type ProfileSaveState = { error?: string; saved?: number; basic?: boolean } | undefined;
 
@@ -78,7 +86,7 @@ export async function saveProfile(_: ProfileSaveState, form: FormData): Promise<
   const { data: profile } = await supabase.from("profiles").select("role, avatar_url, cover_url").eq("id", user.id).single();
   if (!profile) return { error: "البروفايل مش موجود. جرّب تخرج وتدخل تاني." };
   const role = profile.role as string;
-  const isProvider = role === "creator" || role === "photographer";
+  const isProvider = isProviderRole(role);
 
   const fullName = text(form, "full_name");
   const governorate = text(form, "governorate");
@@ -132,6 +140,10 @@ export async function saveProfile(_: ProfileSaveState, form: FormData): Promise<
       starting_price: num(form, "starting_price"),
       price_currency: oneCurrency(text(form, "price_currency")),
     });
+  }
+  if (isSpecialist(role)) {
+    const allowed: readonly string[] = SPECIALISTS[role].skills;
+    update.skills = list(form, "skills").filter((s) => allowed.includes(s));
   }
   if (role === "client") {
     Object.assign(update, {

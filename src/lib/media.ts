@@ -16,6 +16,8 @@ export function platformOf(url: string): string {
   if (host.includes("youtube") || host === "youtu.be") return "YouTube";
   if (host.includes("facebook") || host === "fb.watch") return "Facebook";
   if (host.includes("drive.google")) return "Drive";
+  if (host.includes("behance")) return "Behance";
+  if (host.includes("supabase.co")) return "صورة";
   return "لينك";
 }
 
@@ -25,6 +27,7 @@ function youtubeId(url: string): string | null {
 }
 
 export async function thumbnailOf(url: string): Promise<string | null> {
+  if (url.startsWith(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/`)) return url;
   const drive = url.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/)?.[1];
   if (drive) return `https://drive.google.com/thumbnail?id=${drive}&sz=w640`;
   const yt = youtubeId(url);

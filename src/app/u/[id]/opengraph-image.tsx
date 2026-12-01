@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { createClient } from "@/lib/supabase/server";
-import { currencyName } from "@/lib/constants";
+import { currencyName, isProviderRole } from "@/lib/constants";
 
 // The card shown when someone shares a profile link on WhatsApp, Facebook, etc.
 export const size = { width: 1200, height: 630 };
@@ -27,7 +27,10 @@ function Rtl({ text, gap = 12 }: { text: string; gap?: number }) {
   );
 }
 
-const ROLE_TEXT: Record<string, string> = { creator: "صانع محتوى", photographer: "مصور", client: "براند", guardian: "ولي أمر" };
+const ROLE_TEXT: Record<string, string> = {
+  creator: "صانع محتوى", photographer: "مصور", client: "براند", guardian: "ولي أمر",
+  scriptwriter: "كاتب سكريبت", copywriter: "كوبي رايتر", editor: "مونتير", voiceover: "فويس أوفر", designer: "مصمم جرافيك",
+};
 const VIOLET = "#7b61ff";
 
 // The profile photo from our own storage, as a small PNG: the image renderer can't read WebP.
@@ -57,7 +60,7 @@ export default async function ProfileImage({ params }: { params: Promise<{ id: s
   const [{ data: p }, { count: works }, font] = await Promise.all([
     supabase
       .from("profiles")
-      .select("role, full_name, brand_name, avatar_url, governorate, verification, trusted, starting_price, price_currency, creator_details(niches), photographer_details(services)")
+      .select("role, full_name, brand_name, avatar_url, governorate, verification, trusted, starting_price, price_currency, skills, creator_details(niches), photographer_details(services)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("portfolio_items").select("id", { count: "exact", head: true }).eq("owner_id", id).is("child_id", null),
@@ -65,9 +68,9 @@ export default async function ProfileImage({ params }: { params: Promise<{ id: s
   ]);
 
   const name = p?.brand_name || p?.full_name || "UGC Creatorz";
-  const isProvider = p?.role === "creator" || p?.role === "photographer";
+  const isProvider = isProviderRole(p?.role);
   const pick = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v);
-  const tags: string[] = (pick(p?.creator_details)?.niches ?? pick(p?.photographer_details)?.services ?? []).slice(0, 3);
+  const tags: string[] = (pick(p?.creator_details)?.niches ?? pick(p?.photographer_details)?.services ?? p?.skills ?? []).slice(0, 3);
   const avatar = await photo(p?.avatar_url ?? null);
   const pill = (text: string, bg: string, color: string) => (
     <div style={{ display: "flex", background: bg, color, padding: "10px 26px", borderRadius: 999, fontSize: 30 }}>

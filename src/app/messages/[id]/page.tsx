@@ -4,10 +4,10 @@ import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Avatar } from "@/components/person";
 import { OnlineDot, Presence } from "@/components/presence";
-import { ROLES, label } from "@/lib/constants";
+import { PROVIDER_ROLES, ROLES, label } from "@/lib/constants";
 import { Conversation, type DirectOffer, type DmMessage } from "./conversation";
 
-const PROVIDERS = ["creator", "photographer"];
+const PROVIDERS = PROVIDER_ROLES;
 
 export default async function ConversationPage({ params, searchParams }: PageProps<"/messages/[id]">) {
   const user = await currentUser();

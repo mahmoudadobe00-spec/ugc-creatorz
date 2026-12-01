@@ -3,10 +3,11 @@
 import { useActionState, useEffect, useState } from "react";
 import { saveProfile } from "@/app/profile/actions";
 import {
-  CONTENT_TYPES, CURRENCIES, DIALECT_GROUPS, LOCATIONS, LOOK_TAGS, NICHES, PHOTO_SERVICES, TRANSPORT,
+  CONTENT_TYPES, CURRENCIES, DIALECT_GROUPS, LOCATIONS, LOOK_TAGS, NICHES, PHOTO_SERVICES, SPECIALISTS, TRANSPORT, isProviderRole, isSpecialist,
 } from "@/lib/constants";
 import { buttonClass, Card, ErrorNote, Field, inputClass } from "@/components/ui";
 import { LocationOptions } from "@/components/location-options";
+import { WorksInput } from "@/components/works-input";
 import { PhotoUpload } from "@/components/photo-upload";
 import { PLATFORMS, platformOfUrl } from "@/lib/social";
 import { PlatformIcon } from "@/components/social-links";
@@ -49,6 +50,7 @@ export type ProfileInitial = {
     device: string | null;
     intro_video_url: string | null;
   } | null;
+  skills?: string[] | null;
   photographer: {
     years_experience: number | null;
     equipment: string | null;
@@ -137,7 +139,8 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
   const [state, action, pending] = useActionState(saveProfile, undefined);
   const isCreator = initial.role === "creator";
   const isPhotographer = initial.role === "photographer";
-  const isProvider = isCreator || isPhotographer;
+  const specialist = isSpecialist(initial.role) ? SPECIALISTS[initial.role] : null;
+  const isProvider = isProviderRole(initial.role);
   const c = initial.creator;
   const p = initial.photographer;
 
@@ -145,7 +148,7 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
   // so nothing is lost if someone leaves half way.
   const steps = [
     { key: "basic", title: "الأساسيات" },
-    ...(isProvider ? [{ key: "details", title: isCreator ? "مجالك" : "خدماتك" }, { key: "work", title: "شغلك وأسعارك" }] : []),
+    ...(isProvider ? [{ key: "details", title: isCreator ? "مجالك" : isPhotographer ? "خدماتك" : "مهاراتك" }, { key: "work", title: "شغلك وأسعارك" }] : []),
     { key: "contact", title: "التواصل" },
   ];
   const [step, setStep] = useState(0);
@@ -222,7 +225,7 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
 
       <div className={show("details")}>
       <Tip>
-        <b>اقتراح:</b> اختار {isCreator ? "2 لـ 4 مجالات" : "الخدمات"} انت أقوى فيها بس، مش كله. البراند بيثق في اللي متخصص، وبيدوّر بالمجال واللهجة.
+        <b>اقتراح:</b> اختار {isCreator ? "2 لـ 4 مجالات" : isPhotographer ? "الخدمات" : "المهارات"} انت أقوى فيها بس، مش كله. البراند بيثق في اللي متخصص، وبيدوّر بالمجال واللهجة.
       </Tip>
       {isCreator && (
         <Card className="space-y-5">
@@ -259,9 +262,6 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
             <Field label="بتصوّر بأنهي جهاز؟">
               <input name="device" defaultValue={c?.device ?? ""} className={inputClass} placeholder="مثلًا: iPhone 15 Pro" />
             </Field>
-            <Field label="لينك فيديو تعريفي (15 ثانية)">
-              <input name="intro_video_url" type="url" defaultValue={c?.intro_video_url ?? ""} dir="ltr" className={inputClass} />
-            </Field>
           </div>
         </Card>
       )}
@@ -279,6 +279,13 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
           <Toggle name="has_studio" label="عندي استوديو" checked={p?.has_studio ?? false} />
         </Card>
       )}
+
+      {specialist && (
+        <Card className="space-y-5">
+          <h2 className="text-lg font-bold">مهاراتك</h2>
+          <CheckGroup name="skills" options={specialist.skills} selected={initial.skills ?? []} />
+        </Card>
+      )}
       </div>
 
       <div className={show("work")}>
@@ -289,9 +296,16 @@ export function ProfileForm({ initial }: { initial: ProfileInitial }) {
       {isProvider && (
         <Card className="space-y-5">
           <h2 className="text-lg font-bold">الأعمال والسفر</h2>
-          <Field label="لينكات أعمالك" hint="يوتيوب، تيك توك، إنستا، أو Drive. لينك في كل سطر، ولو عايز عنوان اكتبه بعد | زي: https://… | ريفيو سيروم">
-            <textarea name="portfolio" defaultValue={initial.portfolio.join("\n")} rows={4} dir="ltr" className={inputClass} />
-          </Field>
+          {isCreator && (
+            <div className="space-y-2 rounded-2xl border-2 border-accent bg-accent/10 p-4">
+              <span className="block font-bold">الفيديو التعريفي</span>
+              <span className="block text-sm leading-6 text-muted">
+                فيديو 15–30 ثانية بتعرّف فيه نفسك بصوتك. بيظهر كأول حاجة في بروفايلك، وهو أكتر حاجة بتخلي البراند يكلمك.
+              </span>
+              <input name="intro_video_url" type="url" defaultValue={c?.intro_video_url ?? ""} dir="ltr" placeholder="لينك الفيديو: تيك توك، إنستا، يوتيوب أو Drive" className={inputClass} />
+            </div>
+          )}
+          <WorksInput userId={initial.id} initial={initial.portfolio} />
           <div className="grid gap-5 sm:grid-cols-[1fr_200px]">
             <Field label="أسعارك تبدأ من" hint="بيظهر على كارتك في صفحة التصفح.">
               <input name="starting_price" type="number" min={0} defaultValue={initial.starting_price ?? ""} className={inputClass} />

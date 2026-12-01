@@ -51,6 +51,7 @@ function apply(p: ProfileInitial, s: ProfileSuggestion): ProfileInitial {
       device: s.device || c.device,
     };
   }
+  if (s.skills?.length) next.skills = merge(p.skills ?? [], s.skills);
   if (p.role === "photographer") {
     const ph = p.photographer ?? { years_experience: null, equipment: null, services: [], has_studio: false };
     next.photographer = {

@@ -27,6 +27,7 @@ export async function SiteHeader() {
           <Link href="/jobs" className={navLink}>الطلبات</Link>
           <Link href="/people" className={navLink}>صناع المحتوى</Link>
           <Link href="/people?role=photographer" className={navLink}>المصورين</Link>
+          <Link href="/people?role=scriptwriter" className={navLink}>كتّاب ومونتيرين</Link>
           <Link href="/people?role=client" className={navLink}>البراندات</Link>
           {me?.role === "admin" && <Link href="/admin" className="px-3 py-2 font-bold text-brand">الإدارة</Link>}
           <ThemeToggle />

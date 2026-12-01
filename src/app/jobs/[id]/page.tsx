@@ -5,7 +5,7 @@ import { createClient, currentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Card } from "@/components/ui";
 import {
-  COLLAB_TYPE, COMPENSATION, JOB_NEED, OFFER_STATUS, PAID, PRODUCT_DELIVERY, ROLES, SHOOT_LOCATION, TRANSPORT, USAGE, label, money, moneyRange,
+  COLLAB_TYPE, COMPENSATION, JOB_NEED, isProviderRole, OFFER_STATUS, PAID, PRODUCT_DELIVERY, ROLES, SHOOT_LOCATION, TRANSPORT, USAGE, label, money, moneyRange,
 } from "@/lib/constants";
 import { JobBadges } from "@/components/job-card";
 import { decideOffer, deleteJob, setJobStatus, withdrawOffer } from "@/app/jobs/actions";
@@ -45,7 +45,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
     ? await supabase.from("profiles").select("id, role, transport, travel_fee, free_revisions").eq("id", user.id).single()
     : { data: null };
   const isOwner = user?.id === job.client_id;
-  const canApply = me && ["creator", "photographer", "guardian"].includes(me.role) && !isOwner;
+  const canApply = me && (isProviderRole(me.role) || me.role === "guardian") && !isOwner;
 
   // Owner sees every offer; an applicant sees only their own (enforced by RLS too).
   const { data: offersData } = user

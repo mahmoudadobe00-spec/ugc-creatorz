@@ -4,14 +4,20 @@ import { SiteHeader } from "@/components/site-header";
 import { PersonCard } from "@/components/person";
 import { EmptyState } from "@/components/empty-state";
 import { LocationOptions } from "@/components/location-options";
-import { DIALECT_GROUPS, NICHES } from "@/lib/constants";
+import { DIALECT_GROUPS, NICHES, SPECIALISTS } from "@/lib/constants";
 import { loadPeopleCards } from "@/lib/people";
 
-const TITLES = { creator: "صناع المحتوى", photographer: "المصورين", client: "البراندات" } as const;
-type BrowseRole = keyof typeof TITLES;
-const SUBTITLES: Record<BrowseRole, string> = {
+const TITLES: Record<string, string> = {
+  creator: "صناع المحتوى",
+  photographer: "المصورين",
+  ...Object.fromEntries(Object.entries(SPECIALISTS).map(([k, v]) => [k, v.title])),
+  client: "البراندات",
+};
+type BrowseRole = string;
+const SUBTITLES: Record<string, string> = {
   creator: "لاقي الوش المناسب لبراندك، وشوف أعماله قبل ما تكلمه",
   photographer: "مصورين بمعداتهم وأعمالهم، لو محتاج تصوير احترافي",
+  ...Object.fromEntries(Object.entries(SPECIALISTS).map(([k, v]) => [k, v.subtitle])),
   client: "البراندات اللي بتنشر طلبات على المنصة",
 };
 
@@ -42,7 +48,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
             <h1 className="text-5xl md:text-6xl">{TITLES[role]}</h1>
             <p className="mt-2 text-muted">{SUBTITLES[role]}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {(Object.keys(TITLES) as BrowseRole[]).map((r) => (
               <Link
                 key={r}
