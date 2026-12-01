@@ -129,9 +129,10 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
           )}
         </div>
 
-        <div className="relative z-10 -mt-16 flex flex-wrap items-end gap-5 px-2 md:-mt-20 md:px-8">
-          <Avatar name={name} url={profile.avatar_url} className="h-32 w-32 border-[6px] border-surface text-6xl md:h-40 md:w-40" />
-          <div className="min-w-[240px] flex-1 space-y-1 pb-2">
+        {/* Only the photo overlaps the cover; the name and buttons sit below it, so text never lands on the picture. */}
+        <div className="relative z-10 flex flex-wrap items-start gap-x-5 gap-y-3 px-2 md:px-8">
+          <Avatar name={name} url={profile.avatar_url} className="-mt-16 h-32 w-32 border-[6px] border-surface text-6xl md:-mt-20 md:h-40 md:w-40" />
+          <div className="min-w-[240px] flex-1 space-y-1 pt-3">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="flex items-center gap-2 text-4xl md:text-5xl">
                 {name}
@@ -150,7 +151,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
               <SocialLinks links={profile.social_links ?? []} />
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 pb-2">
+          <div className="flex flex-wrap gap-2 pt-3">
             <ShareProfile path={`/u/${id}`} name={name} mine={isMe} />
             {!isMe &&
               (viewer ? (
