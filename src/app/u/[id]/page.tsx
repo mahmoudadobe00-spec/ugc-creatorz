@@ -162,7 +162,7 @@ export default async function PublicProfilePage({ params }: PageProps<"/u/[id]">
                   )}
                 </form>
               ) : (
-                <Link href="/login" className="rounded-full border border-line px-5 py-3 font-bold hover:border-brand">💬 ابدأ محادثة</Link>
+                <Link href={`/login?next=/u/${id}`} className="rounded-full border border-line px-5 py-3 font-bold hover:border-brand">💬 ابدأ محادثة</Link>
               ))}
             {isMe ? (
               <Link href="/profile/edit" className="rounded-full bg-brand px-6 py-3 font-bold text-brand-ink">عدّل بروفايلك</Link>

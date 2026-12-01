@@ -9,6 +9,7 @@ import {
 } from "@/lib/constants";
 import { JobBadges } from "@/components/job-card";
 import { decideOffer, deleteJob, setJobStatus, withdrawOffer } from "@/app/jobs/actions";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { OfferForm } from "./offer-form";
 
 function Info({ k, v }: { k: string; v: React.ReactNode }) {
@@ -58,6 +59,20 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const offers = (offersData ?? []) as any[];
   const myOffer = offers.find((o) => o.applicant_id === user?.id);
+
+  // What the client asked to change, sent into the offer's thread when they asked for a change.
+  const { data: counterMsg } =
+    myOffer?.status === "countered"
+      ? await supabase
+          .from("messages")
+          .select("body")
+          .eq("offer_id", myOffer.id)
+          .like("body", "✏️ مطلوب تعديل في العرض%")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : { data: null };
+  const counterNote: string | null = counterMsg?.body ?? null;
 
   // Deals visible to this viewer for this job (RLS: only their own).
   const { data: jobDeals } = user ? await supabase.from("deals").select("id, offer_id").eq("job_id", id) : { data: [] };
@@ -146,18 +161,27 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
                 <h2 className="text-lg font-bold">العروض ({offers.length})</h2>
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/jobs/${job.id}/edit`} className="rounded-full border border-line px-4 py-1.5 text-sm hover:border-brand">عدّل</Link>
-                  <form action={setJobStatus}>
+                  <ActionForm action={setJobStatus}>
                     <input type="hidden" name="job_id" value={job.id} />
                     <input type="hidden" name="status" value={job.status === "open" ? "closed" : "open"} />
-                    <button className="rounded-full border border-line px-4 py-1.5 text-sm hover:border-brand">
+                    <SubmitButton
+                      confirm={job.status === "open" ? "متأكد إنك عايز تقفل الطلب؟ مش هيستقبل عروض جديدة." : undefined}
+                      className="rounded-full border border-line px-4 py-1.5 text-sm hover:border-brand"
+                    >
                       {job.status === "open" ? "اقفل الطلب" : "افتح الطلب تاني"}
-                    </button>
-                  </form>
+                    </SubmitButton>
+                  </ActionForm>
                   {!(jobDeals ?? []).length && (
-                    <form action={deleteJob}>
+                    <ActionForm action={deleteJob}>
                       <input type="hidden" name="job_id" value={job.id} />
-                      <button className="rounded-full px-4 py-1.5 text-sm text-red-300 hover:bg-red-500/10">امسح</button>
-                    </form>
+                      <SubmitButton
+                        confirm="متأكد إنك عايز تمسح الطلب؟ هيتمسح هو وكل العروض اللي عليه، ومينفعش يرجع."
+                        pendingText="جاري المسح..."
+                        className="rounded-full px-4 py-1.5 text-sm text-red-300 hover:bg-red-500/10"
+                      >
+                        امسح
+                      </SubmitButton>
+                    </ActionForm>
                   )}
                 </div>
               </div>
@@ -184,12 +208,25 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
                   </p>
                   {o.message && <p className="mt-2 rounded-lg bg-surface p-3 text-sm leading-6">{o.message}</p>}
                   {o.status === "pending" && (
-                    <form action={decideOffer} className="mt-3 flex flex-wrap gap-2">
+                    <ActionForm action={decideOffer} className="mt-3 flex flex-wrap gap-2">
                       <input type="hidden" name="offer_id" value={o.id} />
-                      <button name="decision" value="accepted" className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-ink">اقبل العرض</button>
-                      <button name="decision" value="countered" className="rounded-lg border border-line px-4 py-2 text-sm">اطلب تعديل</button>
-                      <button name="decision" value="rejected" className="rounded-lg border border-line px-4 py-2 text-sm text-muted">ارفض</button>
-                    </form>
+                      <SubmitButton
+                        name="decision"
+                        value="accepted"
+                        confirm={`متأكد إنك عايز تقبل عرض ${o.profiles?.full_name ?? ""} بـ ${money(o.total, job.currency)}؟ هتتعمل صفقة بالسعر ده.`}
+                        className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-ink"
+                      >
+                        اقبل العرض
+                      </SubmitButton>
+                      <SubmitButton name="decision" value="rejected" confirm="متأكد إنك عايز ترفض العرض ده؟" className="rounded-lg border border-line px-4 py-2 text-sm text-muted">ارفض</SubmitButton>
+                      <details className="w-full">
+                        <summary className="inline-block cursor-pointer rounded-lg border border-line px-4 py-2 text-sm">اطلب تعديل…</summary>
+                        <div className="mt-2 space-y-2">
+                          <textarea name="note" rows={2} maxLength={1000} placeholder="عايز تعدّل إيه؟ مثلًا: السعر أقل شوية، أو التسليم بدري" className="w-full rounded-xl border border-line bg-card px-4 py-3 text-sm outline-none focus:border-brand" />
+                          <SubmitButton name="decision" value="countered" className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-ink">ابعت طلب التعديل</SubmitButton>
+                        </div>
+                      </details>
+                    </ActionForm>
                   )}
                   {o.status === "accepted" && (
                     <Link href={dealFor(o.id) ? `/deals/${dealFor(o.id)}` : "/dashboard"} className="mt-3 inline-block rounded-full bg-brand px-4 py-2 text-sm font-bold text-brand-ink">افتح الصفقة ←</Link>
@@ -215,7 +252,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           {!user && (
             <Card>
               <p className="leading-7">عشان تقدّم على الطلب ده، ادخل أو اعمل حساب.</p>
-              <Link href="/login" className="mt-3 inline-block font-medium text-brand">دخول ←</Link>
+              <Link href={`/login?next=/jobs/${job.id}`} className="mt-3 inline-block font-medium text-brand">دخول ←</Link>
             </Card>
           )}
 
@@ -225,16 +262,19 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
               <span className={`inline-block rounded-full px-3 py-1 text-xs ${statusColor[myOffer.status]}`}>{label(OFFER_STATUS, myOffer.status)}</span>
               <p className="text-sm">الإجمالي: <b>{money(myOffer.total, job.currency)}</b></p>
               {myOffer.status === "countered" && (
-                <p className="rounded-lg bg-surface p-3 text-sm leading-6">العميل طلب تعديل. عدّل عرضك وابعته تاني.</p>
+                <div className="rounded-lg bg-surface p-3 text-sm leading-6">
+                  <p>العميل طلب تعديل. عدّل عرضك وابعته تاني.</p>
+                  {counterNote && <p className="mt-2 whitespace-pre-line rounded-lg border border-accent/50 p-2">{counterNote.replace(/^✏️ مطلوب تعديل في العرض:\n/, "")}</p>}
+                </div>
               )}
               {(myOffer.status === "pending" || myOffer.status === "countered") && (
                 <>
                   <OfferForm jobId={job.id} paidAds={paidAds} currency={job.currency} defaults={{ ...myOffer, offer_id: myOffer.id }} />
-                  <form action={withdrawOffer}>
+                  <ActionForm action={withdrawOffer}>
                     <input type="hidden" name="offer_id" value={myOffer.id} />
                     <input type="hidden" name="job_id" value={job.id} />
-                    <button className="text-sm text-muted underline">اسحب العرض</button>
-                  </form>
+                    <SubmitButton confirm="متأكد إنك عايز تسحب عرضك؟" className="text-sm text-muted underline">اسحب العرض</SubmitButton>
+                  </ActionForm>
                 </>
               )}
               {myOffer.status === "accepted" && (

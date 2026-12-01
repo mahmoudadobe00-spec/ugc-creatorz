@@ -17,7 +17,7 @@ async function markAllRead() {
 export default async function NotificationsPage() {
   const supabase = await createClient();
   const user = await currentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=/notifications");
 
   const { data } = await supabase
     .from("notifications")

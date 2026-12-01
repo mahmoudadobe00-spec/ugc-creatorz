@@ -10,9 +10,9 @@ import { Conversation, type DirectOffer, type DmMessage } from "./conversation";
 const PROVIDERS = PROVIDER_ROLES;
 
 export default async function ConversationPage({ params, searchParams }: PageProps<"/messages/[id]">) {
-  const user = await currentUser();
-  if (!user) redirect("/login");
   const { id } = await params;
+  const user = await currentUser();
+  if (!user) redirect(`/login?next=/messages/${id}`);
   const { offer } = await searchParams;
   const supabase = await createClient();
 
@@ -26,7 +26,8 @@ export default async function ConversationPage({ params, searchParams }: PagePro
       .from("conversation_messages")
       .select("id, sender_id, kind, body, offer_id, created_at")
       .eq("conversation_id", id)
-      .order("created_at", { ascending: true })
+      // The newest 300, put back in order below, so long chats still show the latest messages.
+      .order("created_at", { ascending: false })
       .limit(300),
     supabase.from("direct_offers").select("*").eq("conversation_id", id),
     supabase.rpc("read_conversation", { conv: id }),
@@ -62,7 +63,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
           conversationId={id}
           meId={user.id}
           names={{ [user.id]: "إنت", [otherId]: otherName }}
-          initialMessages={(messages ?? []) as DmMessage[]}
+          initialMessages={((messages ?? []) as DmMessage[]).reverse()}
           initialOffers={(offers ?? []) as DirectOffer[]}
           canOffer={canOffer}
           openOfferForm={offer === "1" && canOffer}

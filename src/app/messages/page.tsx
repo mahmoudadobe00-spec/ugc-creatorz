@@ -17,7 +17,7 @@ const when = (iso: string) => {
 
 export default async function MessagesPage() {
   const user = await currentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=/messages");
   const supabase = await createClient();
 
   const { data: convs } = await supabase

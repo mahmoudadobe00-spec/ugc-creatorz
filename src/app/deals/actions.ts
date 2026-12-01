@@ -59,36 +59,41 @@ export async function logPayment(_: FormState, form: FormData): Promise<FormStat
 }
 
 // Provider answers whether the money arrived.
-export async function answerPayment(form: FormData) {
+export async function answerPayment(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser();
   const paymentId = text(form, "payment_id");
   const answer = text(form, "answer");
-  if (!paymentId || (answer !== "confirmed" && answer !== "not_received")) return;
+  if (!paymentId || (answer !== "confirmed" && answer !== "not_received")) return { error: "اختار: استلمت ولا مستلمتش." };
 
   // Also enforced in the database (provider-only policy + pending-only trigger); checked here too.
   const { data: pay } = await supabase.from("payments").select("id, status, deal_id, deals(provider_id)").eq("id", paymentId).maybeSingle();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  if (!pay || pay.status !== "pending" || (pay as any).deals?.provider_id !== user.id) return;
+  if (!pay || (pay as any).deals?.provider_id !== user.id) return { error: "الدفعة دي مش ليك." };
+  if (pay.status !== "pending") return { error: "الدفعة دي اتردّ عليها قبل كده." };
 
   const { error } = await supabase.from("payments").update({ status: answer }).eq("id", paymentId).eq("status", "pending");
-  if (error) console.error("answerPayment failed:", error.message);
+  if (error) {
+    console.error("answerPayment failed:", error.message);
+    return { error: "مقدرناش نحفظ ردّك. جرّب تاني." };
+  }
   revalidatePath(`/deals/${pay.deal_id}`);
+  return undefined;
 }
 
 // Status moves (the database guard decides who may do which move).
-export async function setDealStatus(form: FormData) {
+export async function setDealStatus(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser();
   const dealId = text(form, "deal_id");
   const status = text(form, "status");
-  if (!dealId || !status) return;
+  if (!dealId || !status) return { error: "حصلت مشكلة. جرّب تاني." };
 
   const deal = await loadDeal(supabase, dealId);
-  if (!deal) return;
+  if (!deal) return { error: "الصفقة مش موجودة." };
 
   const { error } = await supabase.from("deals").update({ status }).eq("id", dealId);
   if (error) {
     console.error("setDealStatus failed:", error.message);
-    return;
+    return { error: "مقدرناش نحدّث الصفقة. ممكن تكون حالتها اتغيرت، اعمل ريفرش للصفحة." };
   }
 
   // Delivery and revision notes go into the chat so both sides keep the history.
@@ -110,6 +115,7 @@ export async function setDealStatus(form: FormData) {
   if (body) await supabase.from("messages").insert({ offer_id: deal.offer_id, sender_id: user.id, body });
 
   revalidatePath(`/deals/${dealId}`);
+  return undefined;
 }
 
 export async function leaveReview(_: FormState, form: FormData): Promise<FormState> {

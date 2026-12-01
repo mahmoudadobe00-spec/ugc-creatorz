@@ -124,16 +124,17 @@ export async function updateJob(_: FormState, form: FormData): Promise<FormState
   redirect(`/jobs/${job.id}`);
 }
 
-export async function deleteJob(form: FormData) {
+export async function deleteJob(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser();
   const jobId = text(form, "job_id");
-  if (!jobId) return;
+  if (!jobId) return { error: "الطلب مش موجود." };
   const { count } = await supabase.from("deals").select("id", { count: "exact", head: true }).eq("job_id", jobId);
-  if (count) return; // a job with a deal can only be closed (the database enforces this too)
+  // A job with a deal can only be closed (the database enforces this too).
+  if (count) return { error: "الطلب ده عليه صفقة، فمينفعش يتمسح. تقدر تقفله بدل كده." };
   const { error } = await supabase.from("jobs").delete().eq("id", jobId).eq("client_id", user.id);
   if (error) {
     console.error("deleteJob failed:", error.message);
-    return;
+    return { error: "مقدرناش نمسح الطلب. جرّب تاني." };
   }
   redirect("/dashboard");
 }
@@ -185,19 +186,26 @@ export async function submitOffer(_: FormState, form: FormData): Promise<FormSta
   return undefined;
 }
 
-export async function withdrawOffer(form: FormData) {
+export async function withdrawOffer(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser();
   const offerId = text(form, "offer_id");
   const jobId = text(form, "job_id");
-  await supabase.from("offers").update({ status: "withdrawn" }).eq("id", offerId).eq("applicant_id", user.id);
+  const { error } = await supabase.from("offers").update({ status: "withdrawn" }).eq("id", offerId).eq("applicant_id", user.id);
+  if (error) {
+    console.error("withdrawOffer failed:", error.message);
+    return { error: "مقدرناش نسحب العرض. ممكن يكون اتقبل خلاص." };
+  }
   revalidatePath(`/jobs/${jobId}`);
+  return undefined;
 }
 
-export async function decideOffer(form: FormData) {
+export async function decideOffer(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser();
   const offerId = text(form, "offer_id");
   const decision = text(form, "decision");
-  if (!offerId || !decision || !["accepted", "rejected", "countered"].includes(decision)) return;
+  const note = text(form, "note");
+  if (!offerId || !decision || !["accepted", "rejected", "countered"].includes(decision)) return { error: "اختار قرارك على العرض." };
+  if (decision === "countered" && !note) return { error: "اكتب التعديل اللي محتاجه في العرض، عشان صاحب العرض يعرف يعدّل إيه." };
 
   const { data: offer } = await supabase
     .from("offers")
@@ -205,12 +213,18 @@ export async function decideOffer(form: FormData) {
     .eq("id", offerId)
     .single();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  if (!offer || (offer as any).jobs.client_id !== user.id || offer.status !== "pending") return;
+  if (!offer || (offer as any).jobs.client_id !== user.id) return { error: "العرض ده مش على طلب بتاعك." };
+  if (offer.status !== "pending") return { error: "العرض ده اتردّ عليه قبل كده." };
 
   const { error } = await supabase.from("offers").update({ status: decision }).eq("id", offerId);
   if (error) {
     console.error("decideOffer failed:", error.message);
-    return;
+    return { error: "مقدرناش نحفظ قرارك. جرّب تاني." };
+  }
+
+  // The requested change goes into the offer's chat thread, where the applicant sees it.
+  if (decision === "countered" && note) {
+    await supabase.from("messages").insert({ offer_id: offer.id, sender_id: user.id, body: `✏️ مطلوب تعديل في العرض:\n${note}` });
   }
 
   if (decision === "accepted") {
@@ -221,16 +235,25 @@ export async function decideOffer(form: FormData) {
       provider_id: offer.applicant_id,
       agreed_total: offer.total,
     });
-    if (dealError) console.error("deal insert failed:", dealError.message);
+    if (dealError) {
+      console.error("deal insert failed:", dealError.message);
+      return { error: "العرض اتقبل بس الصفقة ماتعملتش. كلّم الإدارة." };
+    }
   }
   revalidatePath(`/jobs/${offer.job_id}`);
+  return undefined;
 }
 
-export async function setJobStatus(form: FormData) {
+export async function setJobStatus(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser();
   const jobId = text(form, "job_id");
   const status = text(form, "status");
-  if (!jobId || (status !== "open" && status !== "closed")) return;
-  await supabase.from("jobs").update({ status }).eq("id", jobId).eq("client_id", user.id);
+  if (!jobId || (status !== "open" && status !== "closed")) return { error: "حصلت مشكلة. جرّب تاني." };
+  const { error } = await supabase.from("jobs").update({ status }).eq("id", jobId).eq("client_id", user.id);
+  if (error) {
+    console.error("setJobStatus failed:", error.message);
+    return { error: "مقدرناش نغيّر حالة الطلب. جرّب تاني." };
+  }
   revalidatePath(`/jobs/${jobId}`);
+  return undefined;
 }

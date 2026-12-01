@@ -55,7 +55,9 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
     if (error.code === "email_not_confirmed") return { error: "أكّد إيميلك الأول من الرسالة اللي وصلتلك." };
     return { error: "الإيميل أو الباسورد غلط." };
   }
-  redirect("/profile/edit");
+  // Back to the page that asked for the login; only paths on this site.
+  const next = String(form.get("next") ?? "");
+  redirect(next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/dashboard");
 }
 
 // Sends a reset link. Always answers the same way, so nobody can test which emails exist.

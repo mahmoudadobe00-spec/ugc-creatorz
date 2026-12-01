@@ -8,6 +8,7 @@ import { Avatar } from "@/components/person";
 import { Card, inputClass } from "@/components/ui";
 import { DEAL_STATUS, label, money } from "@/lib/constants";
 import { answerPayment, setDealStatus } from "@/app/deals/actions";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Chat } from "./chat";
 import { DisputeForm, PaymentForm, ReviewForm } from "./forms";
 
@@ -15,15 +16,15 @@ const STEPS = ["agreed", "in_progress", "delivered", "completed"] as const;
 const KIND = { deposit: "عربون", balance: "باقي المبلغ", full: "المبلغ كامل" } as Record<string, string>;
 const PAY_STATUS = { pending: "مستنية تأكيد", confirmed: "اتأكدت", not_received: "مستلمتش" } as Record<string, string>;
 
-function StatusButton({ dealId, status, children, tone = "brand" }: { dealId: string; status: string; children: React.ReactNode; tone?: "brand" | "ghost" }) {
+function StatusButton({ dealId, status, children, tone = "brand", confirm }: { dealId: string; status: string; children: React.ReactNode; tone?: "brand" | "ghost"; confirm?: string }) {
   return (
-    <form action={setDealStatus}>
+    <ActionForm action={setDealStatus} className="space-y-2">
       <input type="hidden" name="deal_id" value={dealId} />
       <input type="hidden" name="status" value={status} />
-      <button className={tone === "brand" ? "rounded-full bg-brand px-5 py-3 font-bold text-brand-ink" : "rounded-full border border-line px-5 py-3 text-muted hover:text-ink"}>
+      <SubmitButton confirm={confirm} className={tone === "brand" ? "rounded-full bg-brand px-5 py-3 font-bold text-brand-ink" : "rounded-full border border-line px-5 py-3 text-muted hover:text-ink"}>
         {children}
-      </button>
-    </form>
+      </SubmitButton>
+    </ActionForm>
   );
 }
 
@@ -31,7 +32,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
   const { id } = await params;
   const supabase = await createClient();
   const user = await currentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(`/login?next=/deals/${id}`);
 
   const { data: deal } = await supabase
     .from("deals")
@@ -130,12 +131,12 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
                         <span className="block text-muted">{p.method} · {new Date(p.created_at).toLocaleDateString("ar-EG")}</span>
                       </div>
                       {p.status === "pending" && isProvider ? (
-                        <form action={answerPayment} className="flex gap-2">
+                        <ActionForm action={answerPayment} className="flex flex-wrap gap-2">
                           <input type="hidden" name="payment_id" value={p.id} />
                           <input type="hidden" name="deal_id" value={deal.id} />
-                          <button name="answer" value="confirmed" className="rounded-full bg-brand px-4 py-2 text-sm font-bold text-brand-ink">استلمت</button>
-                          <button name="answer" value="not_received" className="rounded-full border border-line px-4 py-2 text-sm">مستلمتش</button>
-                        </form>
+                          <SubmitButton name="answer" value="confirmed" confirm={`متأكد إن ${money(p.amount, cur)} وصلوك فعلًا؟`} className="rounded-full bg-brand px-4 py-2 text-sm font-bold text-brand-ink">استلمت</SubmitButton>
+                          <SubmitButton name="answer" value="not_received" confirm="متأكد إن الدفعة دي موصلتكش؟" className="rounded-full border border-line px-4 py-2 text-sm">مستلمتش</SubmitButton>
+                        </ActionForm>
                       ) : (
                         <span className={`rounded-full px-3 py-1 text-xs font-bold ${p.status === "confirmed" ? "bg-brand text-brand-ink" : p.status === "pending" ? "bg-accent text-accent-ink" : "bg-red-500/20 text-red-300"}`}>
                           {PAY_STATUS[p.status]}
@@ -165,7 +166,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
               )}
 
               {isProvider && (deal.status === "in_progress" || deal.status === "revisions") && (
-                <form action={setDealStatus} className="space-y-3">
+                <ActionForm action={setDealStatus} className="space-y-3">
                   <input type="hidden" name="deal_id" value={deal.id} />
                   <input type="hidden" name="status" value="delivered" />
                   <label className="block space-y-2">
@@ -173,22 +174,22 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
                     <input name="link" type="url" dir="ltr" placeholder="https://" className={inputClass} />
                   </label>
                   <textarea name="note" rows={2} placeholder="ملاحظة للعميل (اختياري)" className={inputClass} />
-                  <button className="rounded-full bg-brand px-5 py-3 font-bold text-brand-ink">سلّمت الشغل</button>
-                </form>
+                  <SubmitButton pendingText="جاري التسليم..." className="rounded-full bg-brand px-5 py-3 font-bold text-brand-ink">سلّمت الشغل</SubmitButton>
+                </ActionForm>
               )}
 
               {isClient && deal.status === "delivered" && (
                 <div className="space-y-3">
                   <p className="leading-7">{otherName} سلّم الشغل. اللينك في الشات. راجعه وقرّر.</p>
                   <div className="flex flex-wrap gap-2">
-                    <StatusButton dealId={deal.id} status="completed">الشغل تمام، اقفل الصفقة</StatusButton>
+                    <StatusButton dealId={deal.id} status="completed" confirm="متأكد إن الشغل تمام؟ الصفقة هتتقفل ومش هينفع تطلب تعديلات بعد كده.">الشغل تمام، اقفل الصفقة</StatusButton>
                   </div>
-                  <form action={setDealStatus} className="space-y-2">
+                  <ActionForm action={setDealStatus} className="space-y-2">
                     <input type="hidden" name="deal_id" value={deal.id} />
                     <input type="hidden" name="status" value="revisions" />
-                    <textarea name="note" rows={2} placeholder="إيه التعديلات المطلوبة؟" className={inputClass} />
-                    <button className="rounded-full border border-line px-5 py-2.5">اطلب تعديلات</button>
-                  </form>
+                    <textarea name="note" rows={2} required placeholder="إيه التعديلات المطلوبة؟" className={inputClass} />
+                    <SubmitButton className="rounded-full border border-line px-5 py-2.5">اطلب تعديلات</SubmitButton>
+                  </ActionForm>
                   <p className="text-xs text-muted">متفقين على {deal.offers?.free_revisions ?? 0} تعديل مجاني.</p>
                 </div>
               )}
@@ -206,7 +207,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
 
               {party && ["agreed", "in_progress"].includes(deal.status) && (
                 <div className="border-t border-line pt-3">
-                  <StatusButton dealId={deal.id} status="cancelled" tone="ghost">إلغاء الصفقة</StatusButton>
+                  <StatusButton dealId={deal.id} status="cancelled" tone="ghost" confirm="متأكد إنك عايز تلغي الصفقة؟ الإلغاء مينفعش يرجع.">إلغاء الصفقة</StatusButton>
                 </div>
               )}
               {party && !closed && deal.status !== "disputed" && <DisputeForm dealId={deal.id} />}

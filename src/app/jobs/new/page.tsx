@@ -8,7 +8,7 @@ import { priceGuide } from "@/lib/price-guide";
 export default async function NewJobPage() {
   const supabase = await createClient();
   const user = await currentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=/jobs/new");
   const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
 
   return (
