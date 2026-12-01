@@ -117,7 +117,9 @@ async function pageImage(url: string): Promise<string | null> {
   try {
     let target = new URL(url);
     for (let hop = 0; hop < 3; hop++) {
-      if (target.protocol !== "https:" || PRIVATE_HOST.test(target.hostname.replace(/\.$/, ""))) return null;
+      // Addresses typed as numbers skip the DNS lookup, so they're checked here too.
+      const host = target.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
+      if (target.protocol !== "https:" || PRIVATE_HOST.test(host) || (isIP(host) && privateIp(host))) return null;
       const res = await getPinned(target, 300_000);
       if (res.status >= 300 && res.status < 400 && res.location) {
         target = new URL(res.location, target);
