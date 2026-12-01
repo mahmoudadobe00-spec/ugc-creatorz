@@ -137,5 +137,5 @@ async function pageImage(url: string): Promise<string | null> {
   return null;
 }
 
-const TINTS = ["#2a2a2a", "#7b61ff", "#3a3a35", "#c6f432"];
+const TINTS = ["#2e2e36", "#e0294f", "#3a3a35", "#f3d32a"];
 export const tintFor = (seed: string) => TINTS[[...seed].reduce((s, c) => s + c.charCodeAt(0), 0) % TINTS.length];

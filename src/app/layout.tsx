@@ -38,9 +38,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning className={`${heading.variable} ${body.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col pb-20 font-sans md:pb-0">
-        {/* Apply the saved theme before the page shows, so light mode doesn't flash dark. */}
+        {/* Apply the saved theme before the page shows, so dark mode doesn't flash light. */}
         <Script id="theme" strategy="beforeInteractive">
-          {`try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`}
+          {`try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`}
         </Script>
         {children}
         <MobileNav />

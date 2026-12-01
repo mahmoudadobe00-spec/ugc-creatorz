@@ -12,26 +12,26 @@ export default function OpengraphImage() {
         style={{
           width: "100%",
           height: "100%",
-          background: "#0e0e0e",
+          background: "#18181c",
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
           padding: 80,
-          color: "#f5f5f0",
+          color: "#f4f2ee",
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", fontSize: 110, fontWeight: 800, letterSpacing: -2 }}>
-          UGC&nbsp;<span style={{ color: "#c6f432" }}>CREATORZ</span>
+          UGC&nbsp;<span style={{ color: "#ff4d63" }}>creatorz</span>
         </div>
-        <div style={{ display: "flex", marginTop: 24, fontSize: 40, color: "#b9b9b0" }}>
+        <div style={{ display: "flex", marginTop: 24, fontSize: 40, color: "#a8a5ae" }}>
           UGC creators &amp; photographers across Egypt
         </div>
         <div style={{ display: "flex", marginTop: 48, gap: 16 }}>
-          <div style={{ display: "flex", background: "#c6f432", color: "#0e0e0e", padding: "14px 28px", borderRadius: 999, fontSize: 32, fontWeight: 700 }}>
+          <div style={{ display: "flex", background: "#e0294f", color: "#ffffff", padding: "14px 28px", borderRadius: 999, fontSize: 32, fontWeight: 700 }}>
             0% commission
           </div>
-          <div style={{ display: "flex", background: "#7b61ff", color: "#ffffff", padding: "14px 28px", borderRadius: 999, fontSize: 32, fontWeight: 700 }}>
+          <div style={{ display: "flex", background: "#f3d32a", color: "#18181c", padding: "14px 28px", borderRadius: 999, fontSize: 32, fontWeight: 700 }}>
             27 governorates
           </div>
         </div>

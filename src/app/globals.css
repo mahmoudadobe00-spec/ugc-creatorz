@@ -1,35 +1,38 @@
 @import "tailwindcss";
 
-/* Brand palette "جريء Gen Z" — the only place colors are defined. */
+/* Brand palette from the logo (coral + yellow dot) — the only place colors are defined.
+   Light is the default; dark is opt-in. */
 :root {
-  --brand: #c6f432;      /* lime */
-  --brand-ink: #0e0e0e;  /* text on lime */
-  --accent: #7b61ff;     /* violet */
-  --accent-ink: #ffffff;
-  --ink: #f5f5f0;
-  --muted: #b9b9b0;
-  --surface: #0e0e0e;
-  --card: #1a1a1a;
-  --line: #2a2a2a;
-  color-scheme: dark;
-}
-
-/* Light mode: same lime identity on a warm white background. */
-:root[data-theme="light"] {
-  --brand: #c6f432;
-  --brand-ink: #0e0e0e;
-  --accent: #6a4ff0;
-  --accent-ink: #ffffff;
-  --ink: #0e0e0e;
-  --muted: #55554d;
-  --surface: #f6f6f0;
+  --brand: #e0294f;      /* deepest coral that still reads as the logo; white text passes AA */
+  --brand-ink: #ffffff;
+  --accent: #f3d32a;     /* the logo's yellow dot */
+  --accent-ink: #18181c;
+  --ink: #18181c;
+  --muted: #5e5a55;
+  --surface: #f4f2ee;
   --card: #ffffff;
-  --line: #e4e4dc;
+  --line: #e6e2dc;
   color-scheme: light;
 }
-/* Lime text is unreadable on white, so text in the brand color turns dark olive. */
-:root[data-theme="light"] .text-brand {
-  color: #456000;
+
+:root[data-theme="dark"] {
+  --brand: #e0294f;
+  --brand-ink: #ffffff;
+  --accent: #f3d32a;
+  --accent-ink: #18181c;
+  --ink: #f4f2ee;
+  --muted: #a8a5ae;
+  --surface: #18181c;
+  --card: #222228;
+  --line: #2e2e36;
+  color-scheme: dark;
+}
+/* Text in the brand color uses a shade that stays readable on each background. */
+.text-brand {
+  color: #d41f48;
+}
+:root[data-theme="dark"] .text-brand {
+  color: #ff4d63;
 }
 
 @theme inline {
@@ -82,9 +85,9 @@ body {
 }
 
 /* Theme toggle icon: sun in dark mode, moon in light mode */
-.theme-light-only { display: none; }
-:root[data-theme="light"] .theme-light-only { display: block; }
-:root[data-theme="light"] .theme-dark-only { display: none; }
+.theme-dark-only { display: none; }
+:root[data-theme="dark"] .theme-dark-only { display: block; }
+:root[data-theme="dark"] .theme-light-only { display: none; }
 
 /* Display font for headings everywhere */
 h1, h2, .font-display {

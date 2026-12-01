@@ -265,7 +265,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                   {u.trusted === "approved" && <TrustedBadge className="h-4 w-4" />}
                 </Link>
                 <p className="text-xs text-muted">{label(ROLES, u.role) === "—" ? "إدارة" : label(ROLES, u.role)} · {u.verification === "verified" ? "هوية موثّقة" : u.verification === "pending" ? "مستني توثيق الهوية" : "هوية مش موثّقة"}</p>
-                {u.role !== "admin" && missing.length > 0 && <p className="text-xs text-accent-ink">ناقص: {missing.join("، ")}</p>}
+                {u.role !== "admin" && missing.length > 0 && <p className="text-xs text-brand">ناقص: {missing.join("، ")}</p>}
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" dir="ltr">
                   {phone && <a href={`tel:${phone}`} className="font-bold hover:text-brand">{phone}</a>}
                   {email && <a href={`mailto:${email}`} className="hover:text-brand">{email}</a>}

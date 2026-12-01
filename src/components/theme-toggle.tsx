@@ -1,10 +1,10 @@
 "use client";
 
-// Switches between dark (default) and light; the choice is remembered on this device.
+// Switches between light (default) and dark; the choice is remembered on this device.
 // The icon follows the theme through CSS, so no React state is needed.
 export function ThemeToggle() {
   function toggle() {
-    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     localStorage.setItem("theme", next);
   }

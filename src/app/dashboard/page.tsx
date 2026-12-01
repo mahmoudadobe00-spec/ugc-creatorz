@@ -90,7 +90,7 @@ export default async function DashboardPage() {
                 <div>
                   <Link href={`/deals/${d.id}`} className="font-bold text-brand">{d.jobs?.title}</Link>
                   <p className="text-sm text-muted">مع {other} · {money(d.agreed_total, d.jobs?.currency)} · اتدفع {money(paid, d.jobs?.currency)}</p>
-                  {waiting > 0 && <p className="text-sm font-medium text-accent-ink">{waiting} دفعة مستنية تأكيد</p>}
+                  {waiting > 0 && <p className="text-sm font-medium text-brand">{waiting} دفعة مستنية تأكيد</p>}
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="rounded-full bg-brand/10 px-3 py-1 text-sm">{label(DEAL_STATUS, d.status)}</span>

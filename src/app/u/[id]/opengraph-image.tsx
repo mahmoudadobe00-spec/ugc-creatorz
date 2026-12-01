@@ -11,7 +11,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "بروفايل على UGC Creatorz";
 
-const LIME = "#c6f432";
+const BRAND = "#e0294f";
 const MAX_PHOTO = 5 * 1024 * 1024;
 
 // The renderer lays words out left to right, so Arabic lines are built word by word from the right.
@@ -31,7 +31,7 @@ const ROLE_TEXT: Record<string, string> = {
   creator: "صانع محتوى", photographer: "مصور", client: "براند", guardian: "ولي أمر",
   scriptwriter: "كاتب سكريبت", copywriter: "كوبي رايتر", editor: "مونتير", voiceover: "فويس أوفر", designer: "مصمم جرافيك",
 };
-const VIOLET = "#7b61ff";
+const ACCENT = "#f3d32a";
 
 // The profile photo from our own storage, as a small PNG: the image renderer can't read WebP.
 async function photo(url: string | null) {
@@ -86,21 +86,21 @@ export default async function ProfileImage({ params }: { params: Promise<{ id: s
           width: "100%",
           height: "100%",
           display: "flex",
-          background: "#0e0e0e",
-          color: "#f5f5f0",
+          background: "#18181c",
+          color: "#f4f2ee",
           fontFamily: "Lalezar",
           padding: 64,
           position: "relative",
         }}
       >
-        <div style={{ position: "absolute", left: -120, top: -160, width: 460, height: 460, borderRadius: 999, background: VIOLET, display: "flex" }} />
-        <div style={{ position: "absolute", right: -110, bottom: -190, width: 300, height: 300, borderRadius: 999, background: LIME, display: "flex" }} />
+        <div style={{ position: "absolute", left: -120, top: -160, width: 460, height: 460, borderRadius: 999, background: BRAND, display: "flex" }} />
+        <div style={{ position: "absolute", right: -110, bottom: -190, width: 300, height: 300, borderRadius: 999, background: ACCENT, display: "flex" }} />
 
         <div style={{ display: "flex", flexDirection: "row-reverse", alignItems: "center", gap: 56, width: "100%" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", flex: 1, gap: 18 }}>
             <div style={{ display: "flex", flexDirection: "row-reverse", gap: 14 }}>
-              {p?.role && ROLE_TEXT[p.role] && pill(ROLE_TEXT[p.role], "#1a1a1a", "#f5f5f0")}
-              {p?.verification === "verified" && pill("هوية موثّقة", LIME, "#0e0e0e")}
+              {p?.role && ROLE_TEXT[p.role] && pill(ROLE_TEXT[p.role], "#222228", "#f4f2ee")}
+              {p?.verification === "verified" && pill("هوية موثّقة", BRAND, "#ffffff")}
               {p?.trusted === "approved" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#0095F6", color: "#fff", padding: "10px 22px", borderRadius: 999, fontSize: 30 }}>
                   <Rtl text="حساب موثوق" gap={9} />
@@ -115,18 +115,18 @@ export default async function ProfileImage({ params }: { params: Promise<{ id: s
               <Rtl text={name} gap={name.length > 18 ? 20 : 26} />
             </div>
             {tags.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "row-reverse", gap: 12, fontSize: 30, color: "#b9b9b0" }}>
+              <div style={{ display: "flex", flexDirection: "row-reverse", gap: 12, fontSize: 30, color: "#a8a5ae" }}>
                 {tags.map((t) => (
-                  <div key={t} style={{ display: "flex", border: "2px solid #2a2a2a", borderRadius: 999, padding: "6px 20px" }}>
+                  <div key={t} style={{ display: "flex", border: "2px solid #2e2e36", borderRadius: 999, padding: "6px 20px" }}>
                     <Rtl text={t} gap={8} />
                   </div>
                 ))}
               </div>
             )}
             <div style={{ display: "flex", flexDirection: "row-reverse", gap: 14, marginTop: 10 }}>
-              {p?.governorate && pill(p.governorate, "#1a1a1a", "#f5f5f0")}
-              {isProvider && (works ?? 0) > 0 && pill(`${works} ${works === 1 ? "عمل" : "أعمال"}`, "#1a1a1a", "#f5f5f0")}
-              {isProvider && p?.starting_price && pill(`يبدأ من ${Number(p.starting_price).toLocaleString("en-US")} ${currencyName(p.price_currency)}`, VIOLET, "#ffffff")}
+              {p?.governorate && pill(p.governorate, "#222228", "#f4f2ee")}
+              {isProvider && (works ?? 0) > 0 && pill(`${works} ${works === 1 ? "عمل" : "أعمال"}`, "#222228", "#f4f2ee")}
+              {isProvider && p?.starting_price && pill(`يبدأ من ${Number(p.starting_price).toLocaleString("en-US")} ${currencyName(p.price_currency)}`, ACCENT, "#18181c")}
             </div>
           </div>
 
@@ -136,13 +136,13 @@ export default async function ProfileImage({ params }: { params: Promise<{ id: s
               width: 330,
               height: 330,
               borderRadius: 999,
-              border: `10px solid ${LIME}`,
-              background: "#1a1a1a",
+              border: `10px solid ${BRAND}`,
+              background: "#222228",
               alignItems: "center",
               justifyContent: "center",
               overflow: "hidden",
               fontSize: 170,
-              color: LIME,
+              color: BRAND,
             }}
           >
             {avatar ? <img src={avatar} alt="" width={330} height={330} style={{ objectFit: "cover" }} /> : name.trim().charAt(0)}
@@ -150,7 +150,7 @@ export default async function ProfileImage({ params }: { params: Promise<{ id: s
         </div>
 
         <div style={{ position: "absolute", left: 64, bottom: 44, display: "flex", fontSize: 40 }}>
-          UGC&nbsp;<span style={{ color: LIME }}>CREATORZ</span>
+          UGC&nbsp;<span style={{ color: "#ff4d63" }}>creatorz</span>
         </div>
       </div>
     ),

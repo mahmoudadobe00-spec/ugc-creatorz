@@ -63,10 +63,6 @@ export default async function Home() {
             <Link href="/signup?role=client" className="rounded-full bg-brand px-7 py-4 text-lg font-bold text-brand-ink hover:brightness-110">انشر طلبك</Link>
             <Link href="/signup?role=creator" className="rounded-full border border-ink/20 px-7 py-4 text-lg font-bold hover:border-brand">أنا صانع محتوى</Link>
           </div>
-          <p className="max-w-lg rounded-2xl border border-line bg-card px-4 py-3 text-sm leading-6 text-muted">
-            <b className="text-ink">ببلاش؟ فين الفخ؟</b> مفيش. الموقع مش بيمسك فلوسك ولا بياخد نسبة منها: الدفع بينك وبين الطرف التاني على طول،
-            والموقع بيسجّل الاتفاق والدفعات عشان حق الطرفين.
-          </p>
         </div>
 
         <div className="relative grid grid-cols-2 gap-4">
@@ -187,10 +183,10 @@ export default async function Home() {
           <h2 className="text-center text-4xl md:text-5xl">الصفقة بتمشي إزاي؟</h2>
           <ol className="grid gap-4 md:grid-cols-4">
             {steps.map((s, i) => (
-              <li key={s.title} className="rounded-3xl bg-brand-ink p-6 text-[#f5f5f0]">
-                <span className="font-display text-5xl text-[#c6f432]">{i + 1}</span>
+              <li key={s.title} className="rounded-3xl bg-card p-6 text-ink">
+                <span className="font-display text-5xl text-brand">{i + 1}</span>
                 <b className="mt-2 block text-lg">{s.title}</b>
-                <p className="mt-1 leading-7 text-[#b9b9b0]">{s.text}</p>
+                <p className="mt-1 leading-7 text-muted">{s.text}</p>
               </li>
             ))}
           </ol>

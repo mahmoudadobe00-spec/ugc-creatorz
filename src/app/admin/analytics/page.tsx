@@ -106,7 +106,7 @@ function DailyChart({ days }: { days: Day[] }) {
         <div className="flex gap-4 text-xs text-muted">
           <span><i className="ml-1 inline-block h-2 w-2 rounded-full bg-brand/40" />مشاهدات صفحات</span>
           <span><i className="ml-1 inline-block h-2 w-2 rounded-full bg-brand" />زوار</span>
-          <span><i className="ml-1 inline-block h-2 w-2 rounded-full bg-[#7b61ff]" />تسجيلات</span>
+          <span><i className="ml-1 inline-block h-2 w-2 rounded-full bg-ink" />تسجيلات</span>
         </div>
       </div>
       <div className="flex h-48 items-end gap-[2px]" dir="ltr">
@@ -115,7 +115,7 @@ function DailyChart({ days }: { days: Day[] }) {
             <div className="relative w-full rounded-t bg-brand/30" style={{ height: `${(d.views / max) * 100}%` }}>
               <div className="absolute inset-x-0 bottom-0 rounded-t bg-brand" style={{ height: `${d.views ? (d.visitors / d.views) * 100 : 0}%` }} />
             </div>
-            {d.signups > 0 && <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#7b61ff]" />}
+            {d.signups > 0 && <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-ink" />}
           </div>
         ))}
       </div>
